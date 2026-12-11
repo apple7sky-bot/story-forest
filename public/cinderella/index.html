@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>신데렐라 인터랙티브 스토리북</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at center, #2a1418 0%, #13090b 100%);
+      color: #ffffff;
+      font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 16:9 동화책 프레임 */
+    .storybook-frame {
+      position: relative;
+      width: 92vw;
+      max-width: 1040px;
+      aspect-ratio: 16 / 9;
+      background: radial-gradient(circle at center, #2a1418 0%, #13090b 100%);
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 224, 165, 0.22);
+      overflow: hidden;
+    }
+
+    /* 홈으로 돌아가기 버튼 */
+    .home-back-btn {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      z-index: 20;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 246, 222, 0.35);
+      background: rgba(26, 12, 15, 0.78);
+      backdrop-filter: blur(6px);
+      color: #fff7e2;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .home-back-btn:hover {
+      background: rgba(66, 24, 30, 0.92);
+      border-color: rgba(255, 232, 175, 0.65);
+      transform: translateY(-1px);
+    }
+
+    /* 씬 전환 */
+    .scene {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.85s ease-in-out;
+    }
+
+    .scene.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .scene-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    /* ==================== SCENE 1 ==================== */
+    #scene1BeforeFallback,
+    #scene1BeforeCanvas {
+      z-index: 1;
+      filter: brightness(1.06) contrast(1.03);
+    }
+
+    #scene1BeforeCanvas { z-index: 2; }
+
+    #dustCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      cursor: grab;
+      transition: opacity 0.7s ease;
+    }
+
+    #dustCanvas:active { cursor: grabbing; }
+
+    #scene1AfterFallback,
+    #scene1AfterCanvas {
+      z-index: 4;
+      opacity: 0;
+      transform: scale(1.04);
+      transition: opacity 1.1s ease-in-out, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #scene1AfterCanvas { z-index: 5; }
+
+    #scene1.revealed #scene1AfterFallback,
+    #scene1.revealed #scene1AfterCanvas {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    #scene1.revealed #dustCanvas {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .transition-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      background: radial-gradient(circle at 65% 35%, rgba(255, 236, 185, 0.85), rgba(255, 210, 130, 0.35) 55%, transparent 100%);
+      opacity: 0;
+    }
+
+    .transition-glow.flash {
+      animation: warmTransition 1.4s ease-out forwards;
+    }
+
+    @keyframes warmTransition {
+      0% { opacity: 0; }
+      35% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+
+    /* ==================== SCENE 2 ==================== */
+    .scene2-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #2a1418 0%, #13090b 100%);
+      overflow: hidden;
+    }
+
+    .scene2-media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      transition: filter 0.85s ease, transform 0.85s ease, opacity 0.5s ease;
+    }
+
+    #envelopeFallbackImg { z-index: 1; }
+    #envelopeCanvas { z-index: 2; }
+
+    .scene2-container.show-letter #envelopeCanvas,
+    .scene2-container.show-letter #envelopeFallbackImg {
+      filter: brightness(0.75);
+      transform: scale(1.02);
+    }
+
+    .wax-seal-hotspot {
+      position: absolute;
+      top: 52.5%;
+      left: 50.5%;
+      transform: translate(-50%, -50%);
+      width: 13.5%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 224, 150, 0.75);
+      background: radial-gradient(circle, rgba(255, 220, 140, 0.18) 0%, transparent 70%);
+      cursor: pointer;
+      z-index: 6;
+      transition: transform 0.25s ease, opacity 0.35s ease;
+      animation: sealPulse 2.2s infinite;
+    }
+
+    .wax-seal-hotspot:hover {
+      transform: translate(-50%, -50%) scale(1.07);
+      border-color: rgba(255, 236, 180, 1);
+      background: radial-gradient(circle, rgba(255, 220, 140, 0.32) 0%, transparent 70%);
+    }
+
+    .wax-seal-hotspot.broken {
+      animation: none;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.35);
+      opacity: 0;
+    }
+
+    @keyframes sealPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(255, 214, 120, 0.65), inset 0 0 12px rgba(255, 214, 120, 0.3);
+      }
+      50% {
+        box-shadow: 0 0 0 18px rgba(255, 214, 120, 0), inset 0 0 20px rgba(255, 214, 120, 0.55);
+      }
+    }
+
+    .opened-letter-card {
+      position: absolute;
+      top: 43%;
+      left: 50%;
+      transform: translate(-50%, -35%) scale(0.85);
+      width: 58%;
+      max-width: 560px;
+      padding: 30px 38px;
+      background: linear-gradient(180deg, #fcf6e8 0%, #f1e3c6 100%);
+      border: 2px solid #b8924a;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 6px rgba(184, 146, 74, 0.18);
+      color: #362718;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 7;
+      transition: all 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      font-family: 'Nanum Pen Script', cursive;
+    }
+
+    .scene2-container.show-letter .opened-letter-card {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-crown {
+      font-size: 1.65rem;
+      color: #9e2a2b;
+      margin-bottom: 4px;
+      font-family: serif;
+    }
+
+    .opened-letter-card h2 {
+      font-size: 2.25rem;
+      font-weight: 400;
+      color: #7c1f24;
+      letter-spacing: 0.04em;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(158, 42, 43, 0.3);
+    }
+
+    .opened-letter-card p {
+      font-size: 1.68rem;
+      line-height: 1.55;
+      color: #3e2e1e;
+      word-break: keep-all;
+    }
+
+    /* ==================== SCENE 3, 4, 5, 6 공통 스텝 ==================== */
+    .scene3-step,
+    .scene4-step,
+    .scene5-step,
+    .scene6-step {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.75s ease-in-out;
+    }
+
+    .scene3-step.active,
+    .scene4-step.active,
+    .scene5-step.active,
+    .scene6-step.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #scene3Step3 { transition: opacity 0.2s ease-out; }
+
+    /* ==================== SCENE 3 ==================== */
+    .letter-drop-hotspot {
+      position: absolute;
+      top: 61%;
+      left: 30.5%;
+      transform: translate(-50%, -50%) rotate(-4deg);
+      width: 13%;
+      height: 25%;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 224, 150, 0.8);
+      background: radial-gradient(circle, rgba(255, 225, 155, 0.22) 0%, transparent 72%);
+      cursor: grab;
+      z-index: 8;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: opacity 0.45s ease, transform 0.25s ease;
+      animation: sealPulse 2.2s infinite;
+      touch-action: none;
+    }
+
+    .letter-drop-hotspot.ready {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-drop-hotspot.dragging {
+      cursor: grabbing;
+      animation: none;
+      transition: none;
+      border-color: #fff2c6;
+      background: radial-gradient(circle, rgba(255, 225, 155, 0.38) 0%, transparent 75%);
+    }
+
+    .drag-up-arrow {
+      font-size: 1.5rem;
+      color: #fff5d6;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      animation: dragUpFloat 1.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes dragUpFloat {
+      0%, 100% { transform: translateY(6px); opacity: 0.45; }
+      50% { transform: translateY(-8px); opacity: 1; }
+    }
+
+    /* ==================== SCENE 4 ==================== */
+    .firefly-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .firefly-layer.ready {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .firefly-orb {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle, rgba(255, 250, 215, 1) 0%, rgba(255, 215, 115, 0.85) 26%, rgba(255, 200, 90, 0.28) 54%, transparent 74%);
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: fireflyFloat 2.8s ease-in-out infinite;
+      transition: top 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  left 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.35s ease,
+                  opacity 0.55s ease;
+    }
+
+    .firefly-orb::after {
+      content: '✦';
+      font-size: 1.05rem;
+      color: #ffffff;
+      text-shadow: 0 0 10px #ffe38e, 0 0 18px #ffbe42;
+    }
+
+    .firefly-orb:hover { transform: translate(-50%, -50%) scale(1.22); }
+    .firefly-orb.orb-1 { top: 34%; left: 57%; animation-delay: 0s; }
+    .firefly-orb.orb-2 { top: 52%; left: 75%; animation-delay: 0.7s; }
+    .firefly-orb.orb-3 { top: 29%; left: 82%; animation-delay: 1.3s; }
+
+    .firefly-orb.collected {
+      top: 46% !important;
+      left: 71% !important;
+      transform: translate(-50%, -50%) scale(0.35);
+      opacity: 0;
+      pointer-events: none;
+      animation: none;
+    }
+
+    @keyframes fireflyFloat {
+      0%, 100% {
+        transform: translate(-50%, -50%) translateY(0px) scale(1);
+        filter: drop-shadow(0 0 8px rgba(255, 224, 130, 0.8));
+      }
+      50% {
+        transform: translate(-50%, -50%) translateY(-10px) scale(1.1);
+        filter: drop-shadow(0 0 16px rgba(255, 232, 150, 1));
+      }
+    }
+
+    /* 인터랙션 전용 캔버스 (Scene 4, 5, 6) */
+    .interactive-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 8;
+      opacity: 0;
+      pointer-events: none;
+      touch-action: none;
+      transition: opacity 0.55s ease;
+    }
+
+    .interactive-canvas.ready {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #magicTraceCanvas { cursor: crosshair; }
+    #clockDragCanvas,
+    #shoeSlingCanvas { cursor: grab; }
+    #clockDragCanvas:active,
+    #shoeSlingCanvas:active { cursor: grabbing; }
+    #fitMagicCanvas { cursor: pointer; }
+
+    .magic-flash-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 48%, rgba(255, 250, 225, 0.96) 0%, rgba(255, 222, 145, 0.75) 45%, rgba(190, 215, 255, 0.3) 80%, transparent 100%);
+      opacity: 0;
+    }
+
+    .magic-flash-overlay.burst {
+      animation: magicBurst 1.35s ease-out forwards;
+    }
+
+    @keyframes magicBurst {
+      0% { opacity: 0; }
+      28% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ==================== 상단 안내 힌트 (숨김 처리) & 하단 자막 대사 ==================== */
+    .hint-pill {
+      display: none !important;
+    }
+
+    .subtitle-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 58px 40px 28px;
+      background: linear-gradient(to top, rgba(19, 9, 11, 0.92) 0%, rgba(28, 12, 15, 0.55) 60%, transparent 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .subtitle-text {
+      font-size: 1.18rem;
+      font-weight: 400;
+      line-height: 1.72;
+      color: #fff8e7;
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+      text-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.95),
+        0 0 16px rgba(0, 0, 0, 0.8);
+      max-width: 78%;
+    }
+
+    .next-btn {
+      position: absolute;
+      right: 28px;
+      bottom: 24px;
+      pointer-events: none;
+      background: #fff6de;
+      color: #261113;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.45s ease;
+      z-index: 11;
+      white-space: nowrap;
+    }
+
+    .next-btn.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .next-btn:hover {
+      background: #ffffff;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="storybook-frame">
+
+    <!-- 홈으로 돌아가기 버튼 -->
+    <button type="button" class="home-back-btn" onclick="goToHomePage()">
+      ← 홈으로
+    </button>
+
+    <!-- ==================== SCENE 1 ==================== -->
+    <section id="scene1" class="scene active">
+      <div id="hint1" class="hint-pill">손끝으로 문질러 다락방의 먼지를 닦아주세요</div>
+
+      <img id="scene1BeforeFallback" class="scene-layer" src="./1-before.gif" alt="어두운 다락방에서 청소하는 소녀" />
+      <canvas id="scene1BeforeCanvas" class="scene-layer"></canvas>
+
+      <canvas id="dustCanvas"></canvas>
+
+      <img id="scene1AfterFallback" class="scene-layer" src="" alt="햇살이 비치는 다락방과 동물 친구들" />
+      <canvas id="scene1AfterCanvas" class="scene-layer"></canvas>
+
+      <div id="transitionGlow" class="transition-glow"></div>
+
+      <div class="subtitle-overlay">
+        <p id="scene1Story" class="subtitle-text">
+          옛날 옛적, 어느 왕국에 신데렐라라는 아가씨가 살았어요.<br>
+          그녀는 심술궂은 계모의 구박 속에서 매일 먼지투성이 다락방을 쓸고 닦았지요.
+        </p>
+      </div>
+      <button id="toScene2Btn" class="next-btn" onclick="goToScene(2)">다음으로 →</button>
+    </section>
+
+    <!-- ==================== SCENE 2 (2번째 프레임 대기 → 재생) ==================== -->
+    <section id="scene2" class="scene">
+      <div id="hint2" class="hint-pill">붉은 왕관 인장을 눌러 초대장을 열어보세요</div>
+
+      <div id="scene2Container" class="scene2-container">
+        <img id="envelopeFallbackImg" class="scene2-media" src="./2-before.png" alt="닫힌 왕실 초대장 봉투" />
+        <canvas id="envelopeCanvas" class="scene2-media"></canvas>
+
+        <button
+          id="waxSealHotspot"
+          class="wax-seal-hotspot"
+          aria-label="왕실 인장 열기"
+          onclick="openEnvelope()"
+        ></button>
+
+        <div class="opened-letter-card">
+          <div class="letter-crown">♛</div>
+          <h2>무도회 초대장</h2>
+          <p>
+            “오늘 밤, 왕궁에서 성대한 무도회가 열립니다!<br>
+            왕국의 모든 아가씨들을 기쁜 마음으로 초대하오니,<br>
+            부디 오셔서 아름다운 밤을 함께 빛내주세요.”
+          </p>
+        </div>
+      </div>
+
+      <div class="subtitle-overlay">
+        <p id="scene2Story" class="subtitle-text">
+          그러던 어느 날, 왕궁에서 온 나라의 아가씨들을 초대하는 편지가 도착했어요!<br>
+          붉은 왕관 인장을 눌러 비밀스러운 초대장을 열어볼까요?
+        </p>
+      </div>
+      <button id="toScene3Btn" class="next-btn" onclick="goToScene(3)">
+        다음으로 →
+      </button>
+    </section>
+
+    <!-- ==================== SCENE 3 ==================== -->
+    <section id="scene3" class="scene">
+      <div id="hint3" class="hint-pill hidden">신데렐라가 안고 있는 초대장을 위로 드래그해 보세요</div>
+
+      <div id="scene3Step1" class="scene3-step active">
+        <img id="s3BeforeFallback" class="scene-layer" src="" alt="초대장을 안고 설레는 신데렐라" />
+        <canvas id="s3BeforeCanvas" class="scene-layer"></canvas>
+      </div>
+
+      <div id="scene3Step2" class="scene3-step">
+        <img id="s3MiddleFallback" class="scene-layer" src="" alt="계모의 지시를 받는 신데렐라" />
+        <canvas id="s3MiddleCanvas" class="scene-layer"></canvas>
+        <div
+          id="letterDropHotspot"
+          class="letter-drop-hotspot"
+          role="button"
+          aria-label="초대장을 위로 드래그"
+        >
+          <span class="drag-up-arrow">↑</span>
+        </div>
+      </div>
+
+      <div id="scene3Step3" class="scene3-step">
+        <img id="s3Middle2Fallback" class="scene-layer" src="" alt="초대장이 손에서 떨어지는 장면" />
+        <canvas id="s3Middle2Canvas" class="scene-layer"></canvas>
+      </div>
+
+      <div id="scene3Step4" class="scene3-step">
+        <img id="s3AfterFallback" class="scene-layer" src="" alt="묵묵히 빨래를 하는 신데렐라" />
+        <canvas id="s3AfterCanvas" class="scene-layer"></canvas>
+      </div>
+
+      <div class="subtitle-overlay">
+        <p id="scene3Story" class="subtitle-text">
+          무도회 소식에 신데렐라의 가슴이 두근거렸어요.<br>
+          잘생긴 왕자님을 만날 생각에 그녀는 너무 설레었어요.
+        </p>
+      </div>
+      <button id="scene3NextBtn" class="next-btn" onclick="handleScene3Next()">
+        다음으로 →
+      </button>
+    </section>
+
+    <!-- ==================== SCENE 4 ==================== -->
+    <section id="scene4" class="scene">
+      <div id="hint4" class="hint-pill hidden">밤 정원에 떠다니는 별빛 3개를 눌러 소원을 모아보세요</div>
+
+      <div id="scene4Step1" class="scene4-step active">
+        <img id="s4FirstFallback" class="scene-layer" src="" alt="정원에서 슬퍼하는 신데렐라" />
+        <canvas id="s4FirstCanvas" class="scene-layer"></canvas>
+
+        <div id="fireflyLayer" class="firefly-layer">
+          <button class="firefly-orb orb-1" aria-label="별빛 1" onclick="collectFirefly(this)"></button>
+          <button class="firefly-orb orb-2" aria-label="별빛 2" onclick="collectFirefly(this)"></button>
+          <button class="firefly-orb orb-3" aria-label="별빛 3" onclick="collectFirefly(this)"></button>
+        </div>
+      </div>
+
+      <div id="scene4Step2" class="scene4-step">
+        <img id="s4SecondFallback" class="scene-layer" src="" alt="요정 대모의 등장" />
+        <canvas id="s4SecondCanvas" class="scene-layer"></canvas>
+        <canvas id="magicTraceCanvas" class="interactive-canvas"></canvas>
+      </div>
+
+      <div id="scene4Step3" class="scene4-step">
+        <img id="s4ThirdFallback" class="scene-layer" src="" alt="마법으로 완성된 드레스와 마차" />
+        <canvas id="s4ThirdCanvas" class="scene-layer"></canvas>
+      </div>
+
+      <div id="magicFlashOverlay" class="magic-flash-overlay"></div>
+
+      <div class="subtitle-overlay">
+        <p id="scene4Story" class="subtitle-text">
+          모두가 무도회로 떠나고, 텅 빈 정원에 혼자 남은 신데렐라는 눈물을 흘렸어요.<br>
+          신데렐라는 요정님께 마음속으로 소원을 빌었어요.
+        </p>
+      </div>
+      <button id="scene4NextBtn" class="next-btn" onclick="handleScene4Next()">
+        다음으로 →
+      </button>
+    </section>
+
+    <!-- ==================== SCENE 5 ==================== -->
+    <section id="scene5" class="scene">
+      <div id="hint5" class="hint-pill hidden">시계 테두리를 따라 시계 방향으로 돌려 열두 시에 맞춰보세요</div>
+
+      <div id="scene5Step1" class="scene5-step active">
+        <img id="s5Step1Fallback" class="scene-layer" src="" alt="무도회장에 등장한 신데렐라와 왕자님" />
+        <canvas id="s5Step1Canvas" class="scene-layer"></canvas>
+      </div>
+
+      <div id="scene5Step2" class="scene5-step">
+        <img id="s5Step2Fallback" class="scene-layer" src="" alt="함께 왈츠를 추는 신데렐라와 왕자님" />
+        <canvas id="s5Step2Canvas" class="scene-layer"></canvas>
+      </div>
+
+      <!-- 5-3: 첫 프레임 대기 → 원형 드래그로 12시 맞추기 → GIF 재생 -->
+      <div id="scene5Step3" class="scene5-step">
+        <img id="s5Step3Fallback" class="scene-layer" src="" alt="12시를 가리키는 왕궁 시계" />
+        <canvas id="s5Step3Canvas" class="scene-layer"></canvas>
+        <canvas id="clockDragCanvas" class="interactive-canvas"></canvas>
+      </div>
+
+      <!-- 5-4: 급히 계단을 뛰어 내려가는 신데렐라 → 구두 슬링샷 드래그 -->
+      <div id="scene5Step4" class="scene5-step">
+        <img id="s5Step4Fallback" class="scene-layer" src="" alt="급히 계단을 뛰어 내려가는 신데렐라" />
+        <canvas id="s5Step4Canvas" class="scene-layer"></canvas>
+        <canvas id="shoeSlingCanvas" class="interactive-canvas"></canvas>
+      </div>
+
+      <div id="scene5Step5" class="scene5-step">
+        <img id="s5Step5Fallback" class="scene-layer" src="" alt="계단에 떨어지는 유리구두" />
+        <canvas id="s5Step5Canvas" class="scene-layer"></canvas>
+      </div>
+
+      <div class="subtitle-overlay">
+        <p id="scene5Story" class="subtitle-text">
+          왕궁 무도회장에 신데렐라가 들어서자,<br>
+          왕자님은 그 아름다운 모습에 첫눈에 반하고 말았어요.
+        </p>
+      </div>
+      <button id="scene5NextBtn" class="next-btn" onclick="handleScene5Next()">
+        다음으로 →
+      </button>
+    </section>
+
+    <!-- ==================== SCENE 6 (결말) ==================== -->
+    <section id="scene6" class="scene">
+      <div id="hint6" class="hint-pill hidden">유리구두를 꾹 눌러 마법의 빛을 모아보세요</div>
+
+      <div id="scene6Step1" class="scene6-step active">
+        <img id="s6Step1Fallback" class="scene-layer" src="" alt="마을을 돌며 유리구두의 주인을 찾는 왕자님" />
+        <canvas id="s6Step1Canvas" class="scene-layer"></canvas>
+      </div>
+
+      <div id="scene6Step2" class="scene6-step">
+        <img id="s6Step2Fallback" class="scene-layer" src="" alt="신데렐라에게 유리구두를 건네는 왕자님" />
+        <canvas id="s6Step2Canvas" class="scene-layer"></canvas>
+      </div>
+
+      <!-- 6-3: 첫 프레임 대기 → 구두 꾹 눌러 마법 공명 → 6-3f_2.gif 재생 -->
+      <div id="scene6Step3" class="scene6-step">
+        <img id="s6Step3Fallback" class="scene-layer" src="./6-3_2.png" alt="유리구두와 신데렐라의 발" />
+        <canvas id="s6Step3Canvas" class="scene-layer"></canvas>
+        <canvas id="fitMagicCanvas" class="interactive-canvas"></canvas>
+      </div>
+
+      <div id="scene6Step4" class="scene6-step">
+        <img id="s6Step4Fallback" class="scene-layer" src="" alt="행복하게 손을 맞잡은 신데렐라와 왕자님" />
+        <canvas id="s6Step4Canvas" class="scene-layer"></canvas>
+      </div>
+
+      <div id="scene6FlashOverlay" class="magic-flash-overlay"></div>
+
+      <div class="subtitle-overlay">
+        <p id="scene6Story" class="subtitle-text">
+          다음 날 아침, 왕자님은 계단에 남겨진 유리구두 한 짝을 들고<br>
+          온 마을을 돌아다니며 구두의 주인을 애타게 찾았어요.
+        </p>
+      </div>
+      <button id="scene6NextBtn" class="next-btn" onclick="handleScene6Next()">
+        다음으로 →
+      </button>
+    </section>
+
+  </div>
+
+  <script>
+    /* =====================================================================
+       ★ BGM(무한 반복) & 나레이션 통합 오디오 매니저
+       ===================================================================== */
+    const AUDIO_CONFIG = {
+      bgmSrc: './audio/Esther Abrami - No.6 In My Dreams.mp3',
+      narrationDir: './audio/',
+      narrationExt: '.mp3',
+      bgmNormalVol: 0.34,
+      bgmDuckedVol: 0.14,
+      narrationVol: 1.0
+    };
+
+    const AudioManager = (() => {
+      const bgm = new Audio(AUDIO_CONFIG.bgmSrc);
+      bgm.loop = true;
+      bgm.preload = 'auto';
+      bgm.volume = AUDIO_CONFIG.bgmNormalVol;
+
+      bgm.addEventListener('ended', () => {
+        bgm.currentTime = 0;
+        bgm.play().catch(() => {});
+      });
+
+      let currentNarration = null;
+      let fadeTimer = null;
+      let isBgmStarted = false;
+
+      function fadeBgmTo(targetVol, durationMs = 350) {
+        if (fadeTimer) clearInterval(fadeTimer);
+        const startVol = bgm.volume;
+        const steps = 14;
+        const stepTime = durationMs / steps;
+        let currentStep = 0;
+
+        fadeTimer = setInterval(() => {
+          currentStep++;
+          const ratio = currentStep / steps;
+          bgm.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * ratio));
+          if (currentStep >= steps) clearInterval(fadeTimer);
+        }, stepTime);
+      }
+
+      function ensureBgmPlaying() {
+        if (!isBgmStarted || bgm.paused) {
+          bgm.play()
+            .then(() => { isBgmStarted = true; })
+            .catch(() => {});
+        }
+      }
+
+      function stopNarration() {
+        if (currentNarration) {
+          currentNarration.pause();
+          currentNarration.currentTime = 0;
+          currentNarration = null;
+        }
+        fadeBgmTo(AUDIO_CONFIG.bgmNormalVol);
+      }
+
+      function stopAllAudio() {
+        stopNarration();
+        bgm.pause();
+        bgm.currentTime = 0;
+        isBgmStarted = false;
+      }
+
+      function playNarration(key) {
+        ensureBgmPlaying();
+        stopNarration();
+
+        const src = `${AUDIO_CONFIG.narrationDir}${key}${AUDIO_CONFIG.narrationExt}`;
+        const voice = new Audio(src);
+        voice.volume = AUDIO_CONFIG.narrationVol;
+        currentNarration = voice;
+
+        voice.addEventListener('play', () => {
+          fadeBgmTo(AUDIO_CONFIG.bgmDuckedVol);
+        });
+
+        voice.addEventListener('ended', () => {
+          if (currentNarration === voice) {
+            currentNarration = null;
+            fadeBgmTo(AUDIO_CONFIG.bgmNormalVol);
+          }
+        });
+
+        voice.addEventListener('error', () => {
+          if (currentNarration === voice) {
+            currentNarration = null;
+            fadeBgmTo(AUDIO_CONFIG.bgmNormalVol);
+          }
+        });
+
+        voice.play().catch(() => {});
+      }
+
+      return { ensureBgmPlaying, playNarration, stopNarration, stopAllAudio };
+    })();
+
+    function goToHomePage() {
+      AudioManager.stopAllAudio();
+      window.location.href = '/';
+    }
+
+    window.addEventListener('pointerdown', () => {
+      AudioManager.ensureBgmPlaying();
+    }, { once: true });
+
+    /* =====================================================================
+       ★ Web Audio API 인터랙티브 사운드 엔진
+       ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let masterGain = null;
+      let noiseBuffer = null;
+      let lastBrushTime = 0;
+      let lastSparkleTime = 0;
+      let lastSlingTime = 0;
+      let lastResonanceTime = 0;
+
+      const MASTER_VOLUME = 3.2;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          ctx = new AudioCtx();
+
+          const compressor = ctx.createDynamicsCompressor();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = MASTER_VOLUME;
+
+          masterGain.connect(compressor);
+          compressor.connect(ctx.destination);
+
+          const bufferSize = ctx.sampleRate * 2.5;
+          noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+          }
+        }
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      /* 1. 먼지 닦는 마찰음 (Scene 1) */
+      function playBrush() {
+        const nowMs = performance.now();
+        if (nowMs - lastBrushTime < 85) return;
+        lastBrushTime = nowMs;
+
+        ensureContext();
+        const t = ctx.currentTime;
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1100 + Math.random() * 500, t);
+        filter.Q.setValueAtTime(1.4, t);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.045, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        src.start(t, Math.random() * 0.8, 0.16);
+      }
+
+      /* 2. 밀랍 인장 떼기 소리 (Scene 2) */
+      function playSealBreak() {
+        ensureContext();
+        const t = ctx.currentTime;
+
+        const popOsc = ctx.createOscillator();
+        const popGain = ctx.createGain();
+        popOsc.type = 'sine';
+        popOsc.frequency.setValueAtTime(280, t);
+        popOsc.frequency.exponentialRampToValueAtTime(95, t + 0.08);
+        popGain.gain.setValueAtTime(0.16, t);
+        popGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        popOsc.connect(popGain);
+        popGain.connect(masterGain);
+        popOsc.start(t);
+        popOsc.stop(t + 0.1);
+
+        const paperSrc = ctx.createBufferSource();
+        paperSrc.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1600, t + 0.08);
+        filter.frequency.exponentialRampToValueAtTime(700, t + 0.55);
+        filter.Q.setValueAtTime(1.2, t + 0.08);
+
+        const paperGain = ctx.createGain();
+        paperGain.gain.setValueAtTime(0.001, t + 0.08);
+        paperGain.gain.exponentialRampToValueAtTime(0.09, t + 0.18);
+        paperGain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+
+        paperSrc.connect(filter);
+        filter.connect(paperGain);
+        paperGain.connect(masterGain);
+        paperSrc.start(t + 0.08, 0.1, 0.55);
+      }
+
+      /* 3. 초대장이 팔랑이며 떨어지는 종이 소리 (Scene 3 · 약 1초 느리게 재생) */
+      function playPaperDrop() {
+        ensureContext();
+        const t = ctx.currentTime;
+
+        const slipSrc = ctx.createBufferSource();
+        slipSrc.buffer = noiseBuffer;
+        const slipFilter = ctx.createBiquadFilter();
+        slipFilter.type = 'bandpass';
+        slipFilter.frequency.setValueAtTime(2100, t);
+        slipFilter.frequency.exponentialRampToValueAtTime(1050, t + 0.62);
+        slipFilter.Q.setValueAtTime(1.8, t);
+
+        const slipGain = ctx.createGain();
+        slipGain.gain.setValueAtTime(0.001, t);
+        slipGain.gain.exponentialRampToValueAtTime(0.065, t + 0.12);
+        slipGain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+
+        slipSrc.connect(slipFilter);
+        slipFilter.connect(slipGain);
+        slipGain.connect(masterGain);
+        slipSrc.start(t, 0.05, 0.68);
+
+        [0.48, 1.18].forEach((offset, i) => {
+          const fSrc = ctx.createBufferSource();
+          fSrc.buffer = noiseBuffer;
+          const fFilter = ctx.createBiquadFilter();
+          fFilter.type = 'bandpass';
+          fFilter.frequency.setValueAtTime(920 - i * 200, t + offset);
+          fFilter.frequency.exponentialRampToValueAtTime(380, t + offset + 0.72);
+          fFilter.Q.setValueAtTime(2.2, t + offset);
+
+          const fGain = ctx.createGain();
+          fGain.gain.setValueAtTime(0.001, t + offset);
+          fGain.gain.exponentialRampToValueAtTime(0.04 - i * 0.01, t + offset + 0.22);
+          fGain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.76);
+
+          fSrc.connect(fFilter);
+          fFilter.connect(fGain);
+          fGain.connect(masterGain);
+          fSrc.start(t + offset, 0.2 + i * 0.45, 0.8);
+        });
+
+        const landSrc = ctx.createBufferSource();
+        landSrc.buffer = noiseBuffer;
+        const landFilter = ctx.createBiquadFilter();
+        landFilter.type = 'lowpass';
+        landFilter.frequency.setValueAtTime(680, t + 1.85);
+        landFilter.frequency.exponentialRampToValueAtTime(220, t + 2.25);
+
+        const landGain = ctx.createGain();
+        landGain.gain.setValueAtTime(0.001, t + 1.85);
+        landGain.gain.exponentialRampToValueAtTime(0.032, t + 1.92);
+        landGain.gain.exponentialRampToValueAtTime(0.0005, t + 2.28);
+
+        landSrc.connect(landFilter);
+        landFilter.connect(landGain);
+        landGain.connect(masterGain);
+        landSrc.start(t + 1.85, 0.6, 0.45);
+      }
+
+      /* 4. 별빛 클릭 벨 소리 (Scene 4) */
+      function playFireflyTap(stepIndex) {
+        ensureContext();
+        const scale = [783.99, 987.77, 1174.66];
+        const freq = scale[Math.min(stepIndex, scale.length - 1)];
+        const t = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.09, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.75);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(t);
+        osc.stop(t + 0.8);
+      }
+
+      /* 4-B. 마법 궤적 잇는 중 잔잔한 마법가루 소리 (Scene 4) */
+      function playMagicSparkle(isCheckpoint = false) {
+        const nowMs = performance.now();
+        if (!isCheckpoint && nowMs - lastSparkleTime < 95) return;
+        if (!isCheckpoint) lastSparkleTime = nowMs;
+
+        ensureContext();
+        const t = ctx.currentTime;
+        const pool = [1046.5, 1174.66, 1318.51, 1567.98, 1760.0, 2093.0];
+        const freq = isCheckpoint
+          ? pool[Math.floor(Math.random() * 3) + 3]
+          : pool[Math.floor(Math.random() * pool.length)];
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(isCheckpoint ? 0.055 : 0.022, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0005, t + (isCheckpoint ? 0.45 : 0.22));
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(t);
+        osc.stop(t + (isCheckpoint ? 0.5 : 0.25));
+      }
+
+      /* 5. 시계 태엽 틱-톡 소리 (Scene 5 원형 드래그 중) */
+      function playClockTick(progress) {
+        ensureContext();
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520 + progress * 460, t);
+        osc.frequency.exponentialRampToValueAtTime(240, t + 0.045);
+
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(t);
+        osc.stop(t + 0.06);
+      }
+
+      /* 6. 실제 시계탑 대형 종소리 (Scene 5) */
+      function playMidnightBell() {
+        ensureContext();
+        const baseFreq = 220;
+
+        [0, 1.05].forEach((offset) => {
+          const t = ctx.currentTime + offset;
+          const partials = [
+            { ratio: 0.5,   amp: 0.14, dur: 2.8 },
+            { ratio: 1.0,   amp: 0.16, dur: 2.3 },
+            { ratio: 1.189, amp: 0.11, dur: 1.8 },
+            { ratio: 1.498, amp: 0.06, dur: 1.4 },
+            { ratio: 2.0,   amp: 0.12, dur: 1.5 },
+            { ratio: 2.51,  amp: 0.04, dur: 0.9 },
+            { ratio: 3.01,  amp: 0.03, dur: 0.6 }
+          ];
+
+          partials.forEach((p) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(baseFreq * p.ratio, t);
+
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(p.amp, t + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0004, t + p.dur);
+
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start(t);
+            osc.stop(t + p.dur + 0.05);
+          });
+
+          const strikeSrc = ctx.createBufferSource();
+          strikeSrc.buffer = noiseBuffer;
+          const strikeFilter = ctx.createBiquadFilter();
+          strikeFilter.type = 'bandpass';
+          strikeFilter.frequency.setValueAtTime(1400, t);
+          strikeFilter.Q.setValueAtTime(3.0, t);
+
+          const strikeGain = ctx.createGain();
+          strikeGain.gain.setValueAtTime(0.11, t);
+          strikeGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
+
+          strikeSrc.connect(strikeFilter);
+          strikeFilter.connect(strikeGain);
+          strikeGain.connect(masterGain);
+          strikeSrc.start(t, 0, 0.08);
+        });
+      }
+
+      /* 7. 유리구두 슬링샷 장력음 (Scene 5 당기는 중) */
+      function playSlingStretch(ratio) {
+        const nowMs = performance.now();
+        if (nowMs - lastSlingTime < 90) return;
+        lastSlingTime = nowMs;
+
+        ensureContext();
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(680 + Math.min(ratio, 1.2) * 920, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.045, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(t);
+        osc.stop(t + 0.2);
+      }
+
+      /* 8. 맑은 유리구두 떨어지는 소리 (Scene 5) */
+      function playGlassSlipper() {
+        ensureContext();
+        const hits = [
+          { delay: 0,    freq: 2093.0, amp: 0.09, dur: 0.65 },
+          { delay: 0.18, freq: 2489.0, amp: 0.06, dur: 0.45 },
+          { delay: 0.32, freq: 1760.0, amp: 0.04, dur: 0.50 }
+        ];
+        hits.forEach((h) => {
+          const t = ctx.currentTime + h.delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(h.freq, t);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(h.amp, t + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0005, t + h.dur);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + h.dur + 0.05);
+        });
+      }
+
+      /* 9. 마법 공명 고조 하프음 (Scene 6 구두 꾹 누르는 중) */
+      function playResonanceTick(charge) {
+        const nowMs = performance.now();
+        if (nowMs - lastResonanceTime < 145) return;
+        lastResonanceTime = nowMs;
+
+        ensureContext();
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98];
+        const idx = Math.min(scale.length - 1, Math.floor(charge * scale.length));
+        const freq = scale[idx];
+
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.04 + charge * 0.04, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.55);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(t);
+        osc.stop(t + 0.6);
+      }
+
+      /* 10. 책장 넘기는 효과음 */
+      function playPageTurn() {
+        ensureContext();
+        const t = ctx.currentTime;
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(900, t);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.055, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        src.start(t, 0.05, 0.26);
+      }
+
+      return {
+        playBrush,
+        playSealBreak,
+        playPaperDrop,
+        playFireflyTap,
+        playMagicSparkle,
+        playClockTick,
+        playMidnightBell,
+        playSlingStretch,
+        playGlassSlipper,
+        playResonanceTick,
+        playPageTurn
+      };
+    })();
+
+    /* =====================================================================
+       ★ GIF 재생 배속 설정 및 프레임 디코더
+       ===================================================================== */
+    const SCENE1_BEFORE_SPEED = 0.55;
+    const SCENE1_AFTER_SPEED  = 0.55;
+    const SCENE2_SPEED        = 0.85;
+    const SCENE3_SPEED        = 0.65;
+    const SCENE4_SPEED        = 0.65;
+    const SCENE5_SPEED        = 0.65;
+    const SCENE6_SPEED        = 0.65;
+
+    const decodedGifs = {};
+
+    async function preloadGifFrames(gifUrl) {
+      try {
+        if (!('ImageDecoder' in window)) return null;
+
+        const response = await fetch(gifUrl);
+        const buffer = await response.arrayBuffer();
+        const decoder = new ImageDecoder({ data: buffer, type: 'image/gif' });
+
+        await decoder.tracks.ready;
+        const frameCount = decoder.tracks.selectedTrack.frameCount;
+
+        const frames = [];
+        let totalMs = 0;
+
+        for (let i = 0; i < frameCount; i++) {
+          const result = await decoder.decode({ frameIndex: i });
+          const durationMs = result.image.duration ? result.image.duration / 1000 : 100;
+          const bitmap = await createImageBitmap(result.image);
+          result.image.close();
+
+          frames.push({ bitmap, durationMs });
+          totalMs += durationMs;
+        }
+
+        decodedGifs[gifUrl] = {
+          frames,
+          totalMs: totalMs > 200 ? totalMs : 2400
+        };
+        return decodedGifs[gifUrl];
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function drawFrameOnCanvas(gifUrl, canvasEl, fallbackImgEl, frameIndex = 0) {
+      const data = decodedGifs[gifUrl];
+      if (!data || !data.frames.length) return;
+
+      const safeIndex = Math.max(0, Math.min(frameIndex, data.frames.length - 1));
+      if (fallbackImgEl) fallbackImgEl.style.display = 'none';
+      const targetFrame = data.frames[safeIndex].bitmap;
+      canvasEl.width = targetFrame.width;
+      canvasEl.height = targetFrame.height;
+      canvasEl.getContext('2d').drawImage(targetFrame, 0, 0);
+    }
+
+    function playFramesOnCanvasOnce(gifUrl, canvasEl, fallbackImgEl, speed = 0.6, onComplete = null, startIndex = 0) {
+      const data = decodedGifs[gifUrl];
+      if (!data || !data.frames.length) {
+        if (fallbackImgEl) {
+          fallbackImgEl.style.display = 'block';
+          fallbackImgEl.src = `${gifUrl}?t=${Date.now()}`;
+        }
+        if (onComplete) setTimeout(onComplete, 1800);
+        return;
+      }
+
+      if (fallbackImgEl) fallbackImgEl.style.display = 'none';
+
+      const first = data.frames[0].bitmap;
+      canvasEl.width = first.width;
+      canvasEl.height = first.height;
+      const ctx = canvasEl.getContext('2d');
+
+      let index = Math.max(0, Math.min(startIndex, data.frames.length - 1));
+      function drawNextFrame() {
+        const frame = data.frames[index];
+        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        ctx.drawImage(frame.bitmap, 0, 0);
+
+        if (index < data.frames.length - 1) {
+          const delay = frame.durationMs / speed;
+          index++;
+          setTimeout(drawNextFrame, delay);
+        } else {
+          if (onComplete) onComplete();
+        }
+      }
+
+      drawNextFrame();
+    }
+
+    /* ==================== SCENE 1 ==================== */
+    const scene1 = document.getElementById('scene1');
+    const dustCanvas = document.getElementById('dustCanvas');
+    const dustCtx = dustCanvas.getContext('2d');
+    const transitionGlow = document.getElementById('transitionGlow');
+    const hint1 = document.getElementById('hint1');
+    const scene1Story = document.getElementById('scene1Story');
+    const toScene2Btn = document.getElementById('toScene2Btn');
+
+    const CANVAS_W = 640;
+    const CANVAS_H = 360;
+    dustCanvas.width = CANVAS_W;
+    dustCanvas.height = CANVAS_H;
+
+    let isScratching = false;
+    let isScene1Complete = false;
+    let checkTick = 0;
+
+    function initDustLayer() {
+      dustCtx.globalCompositeOperation = 'source-over';
+      dustCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+      const grad = dustCtx.createRadialGradient(
+        CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.1,
+        CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.65
+      );
+      grad.addColorStop(0, 'rgba(18, 22, 30, 0.68)');
+      grad.addColorStop(1, 'rgba(10, 12, 18, 0.86)');
+      dustCtx.fillStyle = grad;
+      dustCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      for (let i = 0; i < 900; i++) {
+        const x = Math.random() * CANVAS_W;
+        const y = Math.random() * CANVAS_H;
+        const r = Math.random() * 2.2 + 0.4;
+        const alpha = Math.random() * 0.18 + 0.04;
+        dustCtx.fillStyle = `rgba(210, 215, 225, ${alpha})`;
+        dustCtx.beginPath();
+        dustCtx.arc(x, y, r, 0, Math.PI * 2);
+        dustCtx.fill();
+      }
+    }
+
+    function wipeDust(clientX, clientY) {
+      if (isScene1Complete) return;
+      const rect = dustCanvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * CANVAS_W;
+      const y = ((clientY - rect.top) / rect.height) * CANVAS_H;
+
+      dustCtx.globalCompositeOperation = 'destination-out';
+      const brushRadius = 46;
+      const brushGrad = dustCtx.createRadialGradient(x, y, brushRadius * 0.35, x, y, brushRadius);
+      brushGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      brushGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      dustCtx.fillStyle = brushGrad;
+      dustCtx.beginPath();
+      dustCtx.arc(x, y, brushRadius, 0, Math.PI * 2);
+      dustCtx.fill();
+
+      SoundFX.playBrush();
+      checkDustProgress();
+    }
+
+    function checkDustProgress() {
+      checkTick++;
+      if (checkTick % 6 !== 0) return;
+
+      const data = dustCtx.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
+      let cleared = 0;
+      const sampleStep = 4;
+      let totalSamples = 0;
+
+      for (let i = 3; i < data.length; i += 4 * sampleStep) {
+        totalSamples++;
+        if (data[i] < 90) cleared++;
+      }
+
+      if (cleared / totalSamples >= 0.70) {
+        triggerScene1Transition();
+      }
+    }
+
+    function triggerScene1Transition() {
+      isScene1Complete = true;
+      hint1.style.opacity = '0';
+
+      AudioManager.playNarration('1-2');
+
+      transitionGlow.classList.add('flash');
+      scene1.classList.add('revealed');
+
+      const afterCanvas = document.getElementById('scene1AfterCanvas');
+      const afterFallback = document.getElementById('scene1AfterFallback');
+      playFramesOnCanvasOnce('./1-after.gif', afterCanvas, afterFallback, SCENE1_AFTER_SPEED);
+
+      setTimeout(() => {
+        scene1Story.innerHTML =
+          '하지만 신데렐라는 언제나 따뜻한 마음과 희망을 잃지 않았어요.<br>' +
+          '창가로 스며든 아침 햇살과 작은 생쥐 친구들이 언제나 신데렐라의 곁을 지켜주었답니다.';
+        toScene2Btn.classList.add('visible');
+      }, 650);
+    }
+
+    dustCanvas.addEventListener('mousedown', (e) => {
+      isScratching = true;
+      wipeDust(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isScratching) return;
+      wipeDust(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => { isScratching = false; });
+
+    dustCanvas.addEventListener('touchstart', (e) => {
+      isScratching = true;
+      const t = e.touches[0];
+      wipeDust(t.clientX, t.clientY);
+    }, { passive: true });
+    dustCanvas.addEventListener('touchmove', (e) => {
+      if (!isScratching) return;
+      const t = e.touches[0];
+      wipeDust(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', () => { isScratching = false; });
+
+    /* ==================== SCENE 2 (2번째 프레임 → 재생) ==================== */
+    let isEnvelopeOpening = false;
+
+    function openEnvelope() {
+      if (isEnvelopeOpening) return;
+      isEnvelopeOpening = true;
+
+      SoundFX.playSealBreak();
+
+      const container = document.getElementById('scene2Container');
+      const hotspot = document.getElementById('waxSealHotspot');
+      const hint2 = document.getElementById('hint2');
+      const envelopeCanvas = document.getElementById('envelopeCanvas');
+      const envelopeFallback = document.getElementById('envelopeFallbackImg');
+      const story2 = document.getElementById('scene2Story');
+      const toScene3Btn = document.getElementById('toScene3Btn');
+
+      hotspot.classList.add('broken');
+      hint2.style.opacity = '0';
+
+      playFramesOnCanvasOnce('./2-after.gif', envelopeCanvas, envelopeFallback, SCENE2_SPEED, () => {
+        AudioManager.playNarration('2-2');
+        container.classList.add('show-letter');
+        story2.innerHTML =
+          '“오늘 밤, 왕궁에서 성대한 무도회가 열립니다!”<br>' +
+          '두근거리는 마음도 잠시, 심술궂은 계모와 언니들이 이 소식을 가만히 두고 볼 리 없겠지요.';
+
+        setTimeout(() => {
+          toScene3Btn.classList.add('visible');
+        }, 500);
+      }, 1);
+    }
+
+    /* ==================== SCENE 3 ==================== */
+    let scene3CurrentStep = 0;
+    let isLetterDropped = false;
+    let isDraggingLetter = false;
+    let dragStartY = 0;
+
+    const hint3 = document.getElementById('hint3');
+    const scene3Story = document.getElementById('scene3Story');
+    const scene3NextBtn = document.getElementById('scene3NextBtn');
+    const letterDropHotspot = document.getElementById('letterDropHotspot');
+
+    function setScene3StepVisual(stepNum) {
+      document.querySelectorAll('.scene3-step').forEach((el, idx) => {
+        el.classList.toggle('active', idx + 1 === stepNum);
+      });
+    }
+
+    function startScene3() {
+      if (scene3CurrentStep !== 0) return;
+      scene3CurrentStep = 1;
+      setScene3StepVisual(1);
+      scene3NextBtn.classList.remove('visible');
+      hint3.classList.add('hidden');
+
+      AudioManager.playNarration('3-1');
+      scene3Story.innerHTML =
+        '무도회 소식에 신데렐라의 가슴이 두근거렸어요.<br>' +
+        '잘생긴 왕자님을 만날 생각에 그녀는 너무 설레었어요.';
+
+      playFramesOnCanvasOnce(
+        './3-before.gif',
+        document.getElementById('s3BeforeCanvas'),
+        document.getElementById('s3BeforeFallback'),
+        SCENE3_SPEED,
+        () => { scene3NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function goToScene3Step2() {
+      scene3CurrentStep = 2;
+      setScene3StepVisual(2);
+      scene3NextBtn.classList.remove('visible');
+
+      AudioManager.playNarration('3-2');
+      scene3Story.innerHTML =
+        '하지만 계모는 신데렐라가 무도회에 가지 못하도록<br>' +
+        '끝이 보이지 않는 집안일을 떠넘기며 차갑게 호통쳤어요.';
+
+      playFramesOnCanvasOnce(
+        './3-middle.gif',
+        document.getElementById('s3MiddleCanvas'),
+        document.getElementById('s3MiddleFallback'),
+        SCENE3_SPEED,
+        () => {
+          hint3.classList.remove('hidden');
+          letterDropHotspot.classList.add('ready');
+        }
+      );
+    }
+
+    function startLetterDrag(clientY) {
+      if (isLetterDropped || !letterDropHotspot.classList.contains('ready')) return;
+      isDraggingLetter = true;
+      dragStartY = clientY;
+      letterDropHotspot.classList.add('dragging');
+    }
+
+    function moveLetterDrag(clientY) {
+      if (!isDraggingLetter || isLetterDropped) return;
+      const deltaY = clientY - dragStartY;
+
+      if (deltaY < 0) {
+        const clampedY = Math.max(deltaY, -65);
+        letterDropHotspot.style.transform = `translate(-50%, calc(-50% + ${clampedY}px)) rotate(-4deg)`;
+
+        if (deltaY <= -45) {
+          isDraggingLetter = false;
+          letterDropHotspot.classList.remove('dragging');
+          letterDropHotspot.style.transform = '';
+          triggerLetterDrop();
+        }
+      }
+    }
+
+    function endLetterDrag() {
+      if (!isDraggingLetter) return;
+      isDraggingLetter = false;
+      letterDropHotspot.classList.remove('dragging');
+      letterDropHotspot.style.transform = '';
+    }
+
+    letterDropHotspot.addEventListener('mousedown', (e) => { startLetterDrag(e.clientY); });
+    window.addEventListener('mousemove', (e) => { moveLetterDrag(e.clientY); });
+    window.addEventListener('mouseup', endLetterDrag);
+
+    letterDropHotspot.addEventListener('touchstart', (e) => {
+      startLetterDrag(e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!isDraggingLetter) return;
+      moveLetterDrag(e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', endLetterDrag);
+
+    function triggerLetterDrop() {
+      if (isLetterDropped) return;
+      isLetterDropped = true;
+
+      SoundFX.playPaperDrop();
+      AudioManager.playNarration('3-3');
+
+      scene3CurrentStep = 3;
+      hint3.classList.add('hidden');
+      letterDropHotspot.classList.remove('ready');
+      setScene3StepVisual(3);
+
+      scene3Story.innerHTML =
+        '계모의 매정한 호통에 신데렐라는 너무나 슬펐어요.<br>' +
+        '마치 무도회에 갈 수 없음을 예고하듯, 초대장이 바닥으로 떨어졌어요.';
+
+      playFramesOnCanvasOnce(
+        './3-middle2.gif',
+        document.getElementById('s3Middle2Canvas'),
+        document.getElementById('s3Middle2Fallback'),
+        SCENE3_SPEED,
+        () => { scene3NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function goToScene3Step4() {
+      scene3CurrentStep = 4;
+      setScene3StepVisual(4);
+      scene3NextBtn.classList.remove('visible');
+
+      AudioManager.playNarration('3-4');
+      scene3Story.innerHTML =
+        '산더미 같은 일거리가 쌓였지만,<br>' +
+        '착한 신데렐라는 투정 한마디 없이 묵묵히 빨래를 했답니다.';
+
+      playFramesOnCanvasOnce(
+        './3-after.gif',
+        document.getElementById('s3AfterCanvas'),
+        document.getElementById('s3AfterFallback'),
+        SCENE3_SPEED,
+        () => { scene3NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function handleScene3Next() {
+      SoundFX.playPageTurn();
+      if (scene3CurrentStep === 1) {
+        goToScene3Step2();
+      } else if (scene3CurrentStep === 3) {
+        goToScene3Step4();
+      } else if (scene3CurrentStep === 4) {
+        goToScene(4);
+      }
+    }
+
+    /* ==================== SCENE 4 ==================== */
+    let scene4CurrentStep = 0;
+    let collectedFireflies = 0;
+
+    const hint4 = document.getElementById('hint4');
+    const scene4Story = document.getElementById('scene4Story');
+    const scene4NextBtn = document.getElementById('scene4NextBtn');
+    const fireflyLayer = document.getElementById('fireflyLayer');
+    const magicFlashOverlay = document.getElementById('magicFlashOverlay');
+
+    function setScene4StepVisual(stepNum) {
+      document.querySelectorAll('.scene4-step').forEach((el, idx) => {
+        el.classList.toggle('active', idx + 1 === stepNum);
+      });
+    }
+
+    function triggerFlash(overlayEl) {
+      overlayEl.classList.remove('burst');
+      void overlayEl.offsetWidth;
+      overlayEl.classList.add('burst');
+    }
+
+    function startScene4() {
+      if (scene4CurrentStep !== 0) return;
+      scene4CurrentStep = 1;
+      setScene4StepVisual(1);
+      scene4NextBtn.classList.remove('visible');
+      hint4.classList.add('hidden');
+      fireflyLayer.classList.remove('ready');
+
+      AudioManager.playNarration('4-1');
+      scene4Story.innerHTML =
+        '모두가 무도회로 떠나고, 텅 빈 정원에 혼자 남은 신데렐라는 눈물을 흘렸어요.<br>' +
+        '신데렐라는 요정님께 마음속으로 소원을 빌었어요.';
+
+      playFramesOnCanvasOnce(
+        './4-first.gif',
+        document.getElementById('s4FirstCanvas'),
+        document.getElementById('s4FirstFallback'),
+        SCENE4_SPEED,
+        () => {
+          hint4.textContent = '밤 정원에 떠다니는 별빛 3개를 눌러 소원을 모아보세요';
+          hint4.classList.remove('hidden');
+          fireflyLayer.classList.add('ready');
+        }
+      );
+    }
+
+    function collectFirefly(el) {
+      if (el.classList.contains('collected')) return;
+      el.classList.add('collected');
+      SoundFX.playFireflyTap(collectedFireflies);
+      collectedFireflies++;
+
+      if (collectedFireflies >= 3) {
+        hint4.classList.add('hidden');
+        setTimeout(() => {
+          triggerFlash(magicFlashOverlay);
+          setTimeout(() => { goToScene4Step2(); }, 320);
+        }, 420);
+      }
+    }
+
+    function goToScene4Step2() {
+      scene4CurrentStep = 2;
+      setScene4StepVisual(2);
+      fireflyLayer.classList.remove('ready');
+
+      AudioManager.playNarration('4-2');
+      scene4Story.innerHTML =
+        '바로 그때, 따뜻한 빛과 함께 요정님이 정말로 신데렐라 앞에 나타났어요!<br>' +
+        '신데렐라는 눈 앞에 펼쳐진 일을 믿을 수 없었어요.';
+
+      playFramesOnCanvasOnce(
+        './4-second.gif',
+        document.getElementById('s4SecondCanvas'),
+        document.getElementById('s4SecondFallback'),
+        SCENE4_SPEED,
+        () => {
+          hint4.textContent = '반짝이는 별빛 궤적을 따라 마법을 그려보세요';
+          hint4.classList.remove('hidden');
+          startMagicTrace();
+        }
+      );
+    }
+
+    const magicCanvas = document.getElementById('magicTraceCanvas');
+    const magicCtx = magicCanvas.getContext('2d');
+    magicCanvas.width = CANVAS_W;
+    magicCanvas.height = CANVAS_H;
+
+    const magicWaypoints = [
+      { x: 505, y: 122, hit: false },
+      { x: 445, y: 205, hit: false },
+      { x: 368, y: 264, hit: false },
+      { x: 282, y: 244, hit: false },
+      { x: 215, y: 178, hit: false },
+      { x: 185, y: 108, hit: false }
+    ];
+
+    let isMagicTraceActive = false;
+    let isTracingMagic = false;
+    let magicTraceDone = false;
+    let magicParticles = [];
+    let magicTrail = [];
+    let magicAnimFrame = null;
+
+    function startMagicTrace() {
+      isMagicTraceActive = true;
+      magicTraceDone = false;
+      magicWaypoints.forEach(wp => { wp.hit = false; });
+      magicParticles = [];
+      magicTrail = [];
+      magicCanvas.classList.add('ready');
+      renderMagicTrace();
+    }
+
+    function spawnMagicParticles(x, y, count = 4) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 1.6 + 0.4;
+        magicParticles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.3,
+          r: Math.random() * 2.6 + 1.2,
+          life: 1.0,
+          decay: Math.random() * 0.025 + 0.02
+        });
+      }
+    }
+
+    function handleMagicPointer(clientX, clientY) {
+      if (!isMagicTraceActive || magicTraceDone) return;
+      const rect = magicCanvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * CANVAS_W;
+      const y = ((clientY - rect.top) / rect.height) * CANVAS_H;
+
+      magicTrail.push({ x, y, life: 1.0 });
+      if (magicTrail.length > 36) magicTrail.shift();
+
+      spawnMagicParticles(x, y, 3);
+      SoundFX.playMagicSparkle(false);
+
+      magicWaypoints.forEach((wp) => {
+        if (wp.hit) return;
+        const dx = x - wp.x;
+        const dy = y - wp.y;
+        if (dx * dx + dy * dy <= 48 * 48) {
+          wp.hit = true;
+          spawnMagicParticles(wp.x, wp.y, 16);
+          SoundFX.playMagicSparkle(true);
+        }
+      });
+
+      if (magicWaypoints.every(wp => wp.hit)) {
+        completeMagicTrace();
+      }
+    }
+
+    function renderMagicTrace() {
+      if (!isMagicTraceActive) return;
+      magicCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      const now = performance.now() * 0.004;
+
+      magicCtx.save();
+      magicCtx.beginPath();
+      magicCtx.moveTo(magicWaypoints[0].x, magicWaypoints[0].y);
+      for (let i = 1; i < magicWaypoints.length - 1; i++) {
+        const xc = (magicWaypoints[i].x + magicWaypoints[i + 1].x) / 2;
+        const yc = (magicWaypoints[i].y + magicWaypoints[i + 1].y) / 2;
+        magicCtx.quadraticCurveTo(magicWaypoints[i].x, magicWaypoints[i].y, xc, yc);
+      }
+      const lastWp = magicWaypoints[magicWaypoints.length - 1];
+      magicCtx.lineTo(lastWp.x, lastWp.y);
+
+      magicCtx.setLineDash([7, 9]);
+      magicCtx.lineDashOffset = -now * 10;
+      magicCtx.strokeStyle = 'rgba(255, 232, 165, 0.55)';
+      magicCtx.lineWidth = 2.5;
+      magicCtx.shadowColor = 'rgba(255, 215, 110, 0.85)';
+      magicCtx.shadowBlur = 10;
+      magicCtx.stroke();
+      magicCtx.restore();
+
+      magicWaypoints.forEach((wp, idx) => {
+        const pulse = Math.sin(now * 1.4 + idx) * 2.2;
+        const radius = wp.hit ? 10 : 8 + pulse * 0.6;
+
+        magicCtx.save();
+        const grad = magicCtx.createRadialGradient(wp.x, wp.y, 1, wp.x, wp.y, radius * 2.2);
+        if (wp.hit) {
+          grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+          grad.addColorStop(0.4, 'rgba(255, 230, 130, 0.95)');
+          grad.addColorStop(1, 'rgba(255, 200, 80, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(255, 248, 220, 0.95)');
+          grad.addColorStop(0.45, 'rgba(255, 214, 120, 0.55)');
+          grad.addColorStop(1, 'rgba(255, 214, 120, 0)');
+        }
+        magicCtx.fillStyle = grad;
+        magicCtx.beginPath();
+        magicCtx.arc(wp.x, wp.y, radius * 2.2, 0, Math.PI * 2);
+        magicCtx.fill();
+
+        magicCtx.fillStyle = '#ffffff';
+        magicCtx.font = wp.hit ? '15px sans-serif' : '12px sans-serif';
+        magicCtx.textAlign = 'center';
+        magicCtx.textBaseline = 'middle';
+        magicCtx.fillText('✦', wp.x, wp.y + 1);
+        magicCtx.restore();
+      });
+
+      if (magicTrail.length > 1) {
+        for (let i = 1; i < magicTrail.length; i++) {
+          const p0 = magicTrail[i - 1];
+          const p1 = magicTrail[i];
+          p1.life -= 0.032;
+          if (p1.life <= 0) continue;
+
+          magicCtx.save();
+          magicCtx.beginPath();
+          magicCtx.moveTo(p0.x, p0.y);
+          magicCtx.lineTo(p1.x, p1.y);
+          magicCtx.strokeStyle = `rgba(255, 242, 185, ${p1.life * 0.85})`;
+          magicCtx.lineWidth = p1.life * 5.5;
+          magicCtx.lineCap = 'round';
+          magicCtx.shadowColor = 'rgba(255, 210, 90, 0.9)';
+          magicCtx.shadowBlur = 12;
+          magicCtx.stroke();
+          magicCtx.restore();
+        }
+        magicTrail = magicTrail.filter(p => p.life > 0);
+      }
+
+      magicParticles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) return;
+
+        magicCtx.save();
+        magicCtx.fillStyle = `rgba(255, 246, 200, ${p.life})`;
+        magicCtx.shadowColor = 'rgba(255, 215, 100, 0.95)';
+        magicCtx.shadowBlur = 8;
+        magicCtx.beginPath();
+        magicCtx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        magicCtx.fill();
+        magicCtx.restore();
+      });
+      magicParticles = magicParticles.filter(p => p.life > 0);
+
+      magicAnimFrame = requestAnimationFrame(renderMagicTrace);
+    }
+
+    function completeMagicTrace() {
+      magicTraceDone = true;
+      isTracingMagic = false;
+      hint4.classList.add('hidden');
+      magicCanvas.classList.remove('ready');
+
+      triggerFlash(magicFlashOverlay);
+
+      setTimeout(() => {
+        isMagicTraceActive = false;
+        if (magicAnimFrame) cancelAnimationFrame(magicAnimFrame);
+        magicCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        goToScene4Step3();
+      }, 360);
+    }
+
+    magicCanvas.addEventListener('mousedown', (e) => {
+      if (!isMagicTraceActive) return;
+      isTracingMagic = true;
+      handleMagicPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isTracingMagic) return;
+      handleMagicPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => { isTracingMagic = false; });
+
+    magicCanvas.addEventListener('touchstart', (e) => {
+      if (!isMagicTraceActive) return;
+      isTracingMagic = true;
+      const t = e.touches[0];
+      handleMagicPointer(t.clientX, t.clientY);
+    }, { passive: true });
+    magicCanvas.addEventListener('touchmove', (e) => {
+      if (!isTracingMagic) return;
+      const t = e.touches[0];
+      handleMagicPointer(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', () => { isTracingMagic = false; });
+
+    function goToScene4Step3() {
+      scene4CurrentStep = 3;
+      setScene4StepVisual(3);
+
+      AudioManager.playNarration('4-3');
+      scene4Story.innerHTML =
+        '요정님이 지팡이를 휘두르자, 눈부신 드레스와 멋진 마차가 나타났답니다!<br>' +
+        '요정님은 이 마법은 자정이 되면 풀린다는 말을 남기고 떠났어요.';
+
+      playFramesOnCanvasOnce(
+        './4-third.gif',
+        document.getElementById('s4ThirdCanvas'),
+        document.getElementById('s4ThirdFallback'),
+        SCENE4_SPEED,
+        () => { scene4NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function handleScene4Next() {
+      SoundFX.playPageTurn();
+      goToScene(5);
+    }
+
+    /* ==================== SCENE 5: 원형 시계 드래그 & 유리구두 슬링샷 ==================== */
+    let scene5CurrentStep = 0;
+
+    const hint5 = document.getElementById('hint5');
+    const scene5Story = document.getElementById('scene5Story');
+    const scene5NextBtn = document.getElementById('scene5NextBtn');
+
+    function setScene5StepVisual(stepNum) {
+      document.querySelectorAll('.scene5-step').forEach((el, idx) => {
+        el.classList.toggle('active', idx + 1 === stepNum);
+      });
+    }
+
+    function startScene5() {
+      if (scene5CurrentStep !== 0) return;
+      scene5CurrentStep = 1;
+      setScene5StepVisual(1);
+      scene5NextBtn.classList.remove('visible');
+      hint5.classList.add('hidden');
+
+      AudioManager.playNarration('5-1');
+      scene5Story.innerHTML =
+        '왕궁 무도회장에 신데렐라가 들어서자,<br>' +
+        '왕자님은 그 아름다운 모습에 첫눈에 반하고 말았어요.';
+
+      playFramesOnCanvasOnce(
+        './5-1.gif',
+        document.getElementById('s5Step1Canvas'),
+        document.getElementById('s5Step1Fallback'),
+        SCENE5_SPEED,
+        () => { scene5NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function goToScene5Step2() {
+      scene5CurrentStep = 2;
+      setScene5StepVisual(2);
+      scene5NextBtn.classList.remove('visible');
+
+      AudioManager.playNarration('5-2');
+      scene5Story.innerHTML =
+        '두 사람은 화려한 샹들리에 아래에서 밤이 깊어 가는 줄도 모르고<br>' +
+        '꿈결처럼 아름다운 춤을 추었답니다.';
+
+      playFramesOnCanvasOnce(
+        './5-2.gif',
+        document.getElementById('s5Step2Canvas'),
+        document.getElementById('s5Step2Fallback'),
+        SCENE5_SPEED,
+        () => { scene5NextBtn.classList.add('visible'); }
+      );
+    }
+
+    /* ---- 5-3: 시계 첫 프레임 대기 → 원형 드래그 → 5-3.gif 재생 ---- */
+    const clockDragCanvas = document.getElementById('clockDragCanvas');
+    const clockCtx = clockDragCanvas.getContext('2d');
+    clockDragCanvas.width = CANVAS_W;
+    clockDragCanvas.height = CANVAS_H;
+
+    const CLOCK_CX = 320;
+    const CLOCK_CY = 186;
+    const CLOCK_R  = 112;
+    const CLOCK_START_ANGLE = Math.PI * 0.72;
+    const CLOCK_END_ANGLE   = Math.PI * 1.50;
+
+    let isClockDragActive = false;
+    let isDraggingClock = false;
+    let isClockCompleted = false;
+    let clockProgress = 0;
+    let lastTickMilestone = 0;
+    let clockAnimFrame = null;
+
+    function goToScene5Step3() {
+      scene5CurrentStep = 3;
+      setScene5StepVisual(3);
+      scene5NextBtn.classList.remove('visible');
+
+      drawFrameOnCanvas(
+        './5-3.gif',
+        document.getElementById('s5Step3Canvas'),
+        document.getElementById('s5Step3Fallback'),
+        0
+      );
+
+      AudioManager.playNarration('5-3');
+      scene5Story.innerHTML =
+        '그때, 왕궁의 커다란 시계 바늘이 마법이 풀리는<br>' +
+        '열두 시 자정을 향해 다가가고 있었어요!';
+
+      setTimeout(() => {
+        hint5.textContent = '시계 테두리를 따라 시계 방향으로 돌려 열두 시에 맞춰보세요';
+        hint5.classList.remove('hidden');
+        startClockDragInteraction();
+      }, 350);
+    }
+
+    function startClockDragInteraction() {
+      isClockDragActive = true;
+      isClockCompleted = false;
+      clockProgress = 0;
+      lastTickMilestone = 0;
+      clockDragCanvas.classList.add('ready');
+      renderClockDrag();
+    }
+
+    function getCanvasPoint(canvasEl, clientX, clientY) {
+      const rect = canvasEl.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * CANVAS_W,
+        y: ((clientY - rect.top) / rect.height) * CANVAS_H
+      };
+    }
+
+    function updateClockFromPointer(clientX, clientY) {
+      if (!isClockDragActive || !isDraggingClock || isClockCompleted) return;
+      const pt = getCanvasPoint(clockDragCanvas, clientX, clientY);
+      let angle = Math.atan2(pt.y - CLOCK_CY, pt.x - CLOCK_CX);
+      if (angle < 0) angle += Math.PI * 2;
+
+      if (angle >= CLOCK_END_ANGLE && angle <= Math.PI * 1.78 && clockProgress > 0.65) {
+        clockProgress = 1;
+        completeClockDrag();
+        return;
+      }
+
+      if (angle >= CLOCK_START_ANGLE - 0.25 && angle <= CLOCK_END_ANGLE + 0.1) {
+        const clamped = Math.max(CLOCK_START_ANGLE, Math.min(CLOCK_END_ANGLE, angle));
+        const nextProgress = (clamped - CLOCK_START_ANGLE) / (CLOCK_END_ANGLE - CLOCK_START_ANGLE);
+
+        if (nextProgress > clockProgress && nextProgress - clockProgress < 0.35) {
+          clockProgress = nextProgress;
+          const milestone = Math.floor(clockProgress * 12);
+          if (milestone > lastTickMilestone) {
+            lastTickMilestone = milestone;
+            SoundFX.playClockTick(clockProgress);
+          }
+          if (clockProgress >= 0.96) {
+            clockProgress = 1;
+            completeClockDrag();
+          }
+        }
+      }
+    }
+
+    function renderClockDrag() {
+      if (!isClockDragActive) return;
+      clockCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      const now = performance.now() * 0.004;
+      const currentAngle = CLOCK_START_ANGLE + (CLOCK_END_ANGLE - CLOCK_START_ANGLE) * clockProgress;
+
+      clockCtx.save();
+      clockCtx.beginPath();
+      clockCtx.arc(CLOCK_CX, CLOCK_CY, CLOCK_R, CLOCK_START_ANGLE, CLOCK_END_ANGLE);
+      clockCtx.setLineDash([7, 8]);
+      clockCtx.lineDashOffset = -now * 10;
+      clockCtx.strokeStyle = 'rgba(255, 232, 165, 0.45)';
+      clockCtx.lineWidth = 3;
+      clockCtx.stroke();
+      clockCtx.restore();
+
+      if (clockProgress > 0.01) {
+        clockCtx.save();
+        clockCtx.beginPath();
+        clockCtx.arc(CLOCK_CX, CLOCK_CY, CLOCK_R, CLOCK_START_ANGLE, currentAngle);
+        clockCtx.strokeStyle = 'rgba(255, 224, 125, 0.92)';
+        clockCtx.lineWidth = 5;
+        clockCtx.lineCap = 'round';
+        clockCtx.shadowColor = 'rgba(255, 200, 80, 0.95)';
+        clockCtx.shadowBlur = 14;
+        clockCtx.stroke();
+        clockCtx.restore();
+      }
+
+      const tx = CLOCK_CX + Math.cos(CLOCK_END_ANGLE) * CLOCK_R;
+      const ty = CLOCK_CY + Math.sin(CLOCK_END_ANGLE) * CLOCK_R;
+      clockCtx.save();
+      const tGrad = clockCtx.createRadialGradient(tx, ty, 2, tx, ty, 20);
+      tGrad.addColorStop(0, 'rgba(255, 252, 230, 0.95)');
+      tGrad.addColorStop(0.5, 'rgba(255, 215, 110, 0.45)');
+      tGrad.addColorStop(1, 'rgba(255, 215, 110, 0)');
+      clockCtx.fillStyle = tGrad;
+      clockCtx.beginPath();
+      clockCtx.arc(tx, ty, 20, 0, Math.PI * 2);
+      clockCtx.fill();
+      clockCtx.fillStyle = '#fff9df';
+      clockCtx.font = 'bold 14px serif';
+      clockCtx.textAlign = 'center';
+      clockCtx.textBaseline = 'middle';
+      clockCtx.fillText('XII', tx, ty);
+      clockCtx.restore();
+
+      const kx = CLOCK_CX + Math.cos(currentAngle) * CLOCK_R;
+      const ky = CLOCK_CY + Math.sin(currentAngle) * CLOCK_R;
+      clockCtx.save();
+      clockCtx.beginPath();
+      clockCtx.moveTo(CLOCK_CX, CLOCK_CY);
+      clockCtx.lineTo(kx, ky);
+      clockCtx.strokeStyle = 'rgba(255, 235, 170, 0.65)';
+      clockCtx.lineWidth = 3;
+      clockCtx.shadowColor = 'rgba(255, 210, 100, 0.9)';
+      clockCtx.shadowBlur = 10;
+      clockCtx.stroke();
+      clockCtx.restore();
+
+      const pulse = Math.sin(now * 1.6) * 3;
+      clockCtx.save();
+      const kGrad = clockCtx.createRadialGradient(kx, ky, 3, kx, ky, 22 + pulse);
+      kGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      kGrad.addColorStop(0.42, 'rgba(255, 225, 130, 0.9)');
+      kGrad.addColorStop(1, 'rgba(255, 200, 80, 0)');
+      clockCtx.fillStyle = kGrad;
+      clockCtx.beginPath();
+      clockCtx.arc(kx, ky, 22 + pulse, 0, Math.PI * 2);
+      clockCtx.fill();
+
+      clockCtx.strokeStyle = '#ffffff';
+      clockCtx.lineWidth = 2;
+      clockCtx.beginPath();
+      clockCtx.arc(kx, ky, 12, 0, Math.PI * 2);
+      clockCtx.stroke();
+      clockCtx.restore();
+
+      clockAnimFrame = requestAnimationFrame(renderClockDrag);
+    }
+
+    function completeClockDrag() {
+      if (isClockCompleted) return;
+      isClockCompleted = true;
+      isDraggingClock = false;
+      isClockDragActive = false;
+      if (clockAnimFrame) cancelAnimationFrame(clockAnimFrame);
+
+      clockDragCanvas.classList.remove('ready');
+      clockCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      hint5.classList.add('hidden');
+
+      SoundFX.playMidnightBell();
+
+      playFramesOnCanvasOnce(
+        './5-3.gif',
+        document.getElementById('s5Step3Canvas'),
+        document.getElementById('s5Step3Fallback'),
+        SCENE5_SPEED,
+        () => {
+          setTimeout(() => { goToScene5Step4(); }, 450);
+        }
+      );
+    }
+
+    function tryStartClockDrag(clientX, clientY) {
+      if (!isClockDragActive || isClockCompleted) return;
+      const pt = getCanvasPoint(clockDragCanvas, clientX, clientY);
+      const currentAngle = CLOCK_START_ANGLE + (CLOCK_END_ANGLE - CLOCK_START_ANGLE) * clockProgress;
+      const kx = CLOCK_CX + Math.cos(currentAngle) * CLOCK_R;
+      const ky = CLOCK_CY + Math.sin(currentAngle) * CLOCK_R;
+      const distToKnob = Math.hypot(pt.x - kx, pt.y - ky);
+      const distToCenter = Math.hypot(pt.x - CLOCK_CX, pt.y - CLOCK_CY);
+
+      if (distToKnob <= 60 || (distToCenter >= CLOCK_R - 45 && distToCenter <= CLOCK_R + 45)) {
+        isDraggingClock = true;
+        updateClockFromPointer(clientX, clientY);
+      }
+    }
+
+    clockDragCanvas.addEventListener('mousedown', (e) => { tryStartClockDrag(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', (e) => { updateClockFromPointer(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', () => { isDraggingClock = false; });
+
+    clockDragCanvas.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      tryStartClockDrag(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!isDraggingClock) return;
+      const t = e.touches[0];
+      updateClockFromPointer(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', () => { isDraggingClock = false; });
+
+    /* ---- 5-4: 유리구두 슬링샷 ---- */
+    const shoeSlingCanvas = document.getElementById('shoeSlingCanvas');
+    const slingCtx = shoeSlingCanvas.getContext('2d');
+    shoeSlingCanvas.width = CANVAS_W;
+    shoeSlingCanvas.height = CANVAS_H;
+
+    const SHOE_ANCHOR_X = 342;
+    const SHOE_ANCHOR_Y = 304;
+    const SLING_THRESHOLD = 155;
+
+    let isSlingActive = false;
+    let isPullingSling = false;
+    let isSlingLaunched = false;
+    let slingPt = { x: SHOE_ANCHOR_X, y: SHOE_ANCHOR_Y };
+    let slingParticles = [];
+    let slingLaunchOrb = null;
+    let slingAnimFrame = null;
+
+    function goToScene5Step4() {
+      scene5CurrentStep = 4;
+      setScene5StepVisual(4);
+      scene5NextBtn.classList.remove('visible');
+
+      AudioManager.playNarration('5-4');
+      scene5Story.innerHTML =
+        '자정의 종소리에 깜짝 놀란 신데렐라는<br>' +
+        '왕자님께 인사도 못 한 채 서둘러 계단을 뛰어 내려갔어요.';
+
+      playFramesOnCanvasOnce(
+        './5-4.gif',
+        document.getElementById('s5Step4Canvas'),
+        document.getElementById('s5Step4Fallback'),
+        SCENE5_SPEED,
+        () => {
+          hint5.textContent = '유리구두를 길게 끌어당겼다가 놓아 벗겨보세요';
+          hint5.classList.remove('hidden');
+          startShoeSlingInteraction();
+        }
+      );
+    }
+
+    function startShoeSlingInteraction() {
+      isSlingActive = true;
+      isPullingSling = false;
+      isSlingLaunched = false;
+      slingPt = { x: SHOE_ANCHOR_X, y: SHOE_ANCHOR_Y };
+      slingParticles = [];
+      slingLaunchOrb = null;
+      shoeSlingCanvas.classList.add('ready');
+      renderShoeSling();
+    }
+
+    function spawnSlingParticles(x, y, count = 3) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = Math.random() * 1.8 + 0.5;
+        slingParticles.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          r: Math.random() * 2.4 + 1.0,
+          life: 1.0
+        });
+      }
+    }
+
+    function renderShoeSling() {
+      if (!isSlingActive) return;
+      slingCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      const now = performance.now() * 0.004;
+
+      if (slingLaunchOrb) {
+        slingLaunchOrb.x += slingLaunchOrb.vx;
+        slingLaunchOrb.y += slingLaunchOrb.vy;
+        slingLaunchOrb.vy += 0.45;
+        slingLaunchOrb.life -= 0.045;
+        spawnSlingParticles(slingLaunchOrb.x, slingLaunchOrb.y, 4);
+
+        slingCtx.save();
+        const g = slingCtx.createRadialGradient(
+          slingLaunchOrb.x, slingLaunchOrb.y, 2,
+          slingLaunchOrb.x, slingLaunchOrb.y, 22
+        );
+        g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        g.addColorStop(0.45, 'rgba(185, 232, 255, 0.9)');
+        g.addColorStop(1, 'rgba(160, 220, 255, 0)');
+        slingCtx.fillStyle = g;
+        slingCtx.beginPath();
+        slingCtx.arc(slingLaunchOrb.x, slingLaunchOrb.y, 22, 0, Math.PI * 2);
+        slingCtx.fill();
+        slingCtx.restore();
+      } else {
+        const dist = Math.hypot(slingPt.x - SHOE_ANCHOR_X, slingPt.y - SHOE_ANCHOR_Y);
+        const ratio = Math.min(1, dist / SLING_THRESHOLD);
+        const isReadyToRelease = dist >= SLING_THRESHOLD;
+
+        if (!isPullingSling) {
+          slingCtx.save();
+          slingCtx.beginPath();
+          slingCtx.moveTo(SHOE_ANCHOR_X, SHOE_ANCHOR_Y);
+          slingCtx.quadraticCurveTo(285, 220, 200, 175);
+          slingCtx.setLineDash([6, 8]);
+          slingCtx.lineDashOffset = -now * 12;
+          slingCtx.strokeStyle = 'rgba(190, 235, 255, 0.55)';
+          slingCtx.lineWidth = 2.5;
+          slingCtx.stroke();
+          slingCtx.restore();
+        }
+
+        const pulse = Math.sin(now * 1.6) * 3.5;
+        slingCtx.save();
+        const aGrad = slingCtx.createRadialGradient(
+          SHOE_ANCHOR_X, SHOE_ANCHOR_Y, 4,
+          SHOE_ANCHOR_X, SHOE_ANCHOR_Y, 34 + pulse
+        );
+        aGrad.addColorStop(0, 'rgba(225, 248, 255, 0.85)');
+        aGrad.addColorStop(0.5, 'rgba(165, 220, 255, 0.35)');
+        aGrad.addColorStop(1, 'rgba(165, 220, 255, 0)');
+        slingCtx.fillStyle = aGrad;
+        slingCtx.beginPath();
+        slingCtx.arc(SHOE_ANCHOR_X, SHOE_ANCHOR_Y, 34 + pulse, 0, Math.PI * 2);
+        slingCtx.fill();
+
+        slingCtx.strokeStyle = isReadyToRelease ? '#fff6cc' : 'rgba(200, 238, 255, 0.9)';
+        slingCtx.lineWidth = 2;
+        slingCtx.beginPath();
+        slingCtx.arc(SHOE_ANCHOR_X, SHOE_ANCHOR_Y, 22, 0, Math.PI * 2);
+        slingCtx.stroke();
+        slingCtx.restore();
+
+        if (isPullingSling && dist > 6) {
+          slingCtx.save();
+          slingCtx.beginPath();
+          slingCtx.moveTo(SHOE_ANCHOR_X, SHOE_ANCHOR_Y);
+          slingCtx.lineTo(slingPt.x, slingPt.y);
+          slingCtx.strokeStyle = isReadyToRelease
+            ? 'rgba(255, 245, 195, 0.95)'
+            : `rgba(185, 232, 255, ${0.45 + ratio * 0.5})`;
+          slingCtx.lineWidth = 3 + ratio * 4;
+          slingCtx.lineCap = 'round';
+          slingCtx.shadowColor = isReadyToRelease ? '#ffe38e' : '#8ed6ff';
+          slingCtx.shadowBlur = 14;
+          slingCtx.stroke();
+          slingCtx.restore();
+
+          slingCtx.save();
+          slingCtx.beginPath();
+          slingCtx.arc(slingPt.x, slingPt.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          slingCtx.strokeStyle = isReadyToRelease ? '#fff3b8' : '#b8e8ff';
+          slingCtx.lineWidth = 3.5;
+          slingCtx.stroke();
+
+          slingCtx.fillStyle = '#ffffff';
+          slingCtx.beginPath();
+          slingCtx.arc(slingPt.x, slingPt.y, isReadyToRelease ? 9 : 6, 0, Math.PI * 2);
+          slingCtx.fill();
+          slingCtx.restore();
+        }
+      }
+
+      slingParticles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.035;
+        if (p.life <= 0) return;
+        slingCtx.save();
+        slingCtx.fillStyle = `rgba(215, 245, 255, ${p.life})`;
+        slingCtx.beginPath();
+        slingCtx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        slingCtx.fill();
+        slingCtx.restore();
+      });
+      slingParticles = slingParticles.filter(p => p.life > 0);
+
+      slingAnimFrame = requestAnimationFrame(renderShoeSling);
+    }
+
+    function startSlingPull(clientX, clientY) {
+      if (!isSlingActive || isSlingLaunched) return;
+      const pt = getCanvasPoint(shoeSlingCanvas, clientX, clientY);
+      if (Math.hypot(pt.x - SHOE_ANCHOR_X, pt.y - SHOE_ANCHOR_Y) <= 80) {
+        isPullingSling = true;
+        slingPt = pt;
+      }
+    }
+
+    function moveSlingPull(clientX, clientY) {
+      if (!isPullingSling || isSlingLaunched) return;
+      slingPt = getCanvasPoint(shoeSlingCanvas, clientX, clientY);
+      const dist = Math.hypot(slingPt.x - SHOE_ANCHOR_X, slingPt.y - SHOE_ANCHOR_Y);
+      if (dist > 15) {
+        spawnSlingParticles(slingPt.x, slingPt.y, 2);
+        SoundFX.playSlingStretch(dist / SLING_THRESHOLD);
+      }
+    }
+
+    function releaseSlingPull() {
+      if (!isPullingSling || isSlingLaunched) return;
+      isPullingSling = false;
+      const dist = Math.hypot(slingPt.x - SHOE_ANCHOR_X, slingPt.y - SHOE_ANCHOR_Y);
+
+      if (dist >= SLING_THRESHOLD) {
+        isSlingLaunched = true;
+        hint5.classList.add('hidden');
+        SoundFX.playGlassSlipper();
+
+        const dx = SHOE_ANCHOR_X - slingPt.x;
+        const dy = SHOE_ANCHOR_Y - slingPt.y;
+        slingLaunchOrb = {
+          x: SHOE_ANCHOR_X,
+          y: SHOE_ANCHOR_Y,
+          vx: (dx / dist) * 14,
+          vy: (dy / dist) * 10 - 5,
+          life: 1.0
+        };
+
+        setTimeout(() => {
+          isSlingActive = false;
+          if (slingAnimFrame) cancelAnimationFrame(slingAnimFrame);
+          shoeSlingCanvas.classList.remove('ready');
+          slingCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          triggerShoeDrop();
+        }, 320);
+      } else {
+        slingPt = { x: SHOE_ANCHOR_X, y: SHOE_ANCHOR_Y };
+      }
+    }
+
+    shoeSlingCanvas.addEventListener('mousedown', (e) => { startSlingPull(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', (e) => { moveSlingPull(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', releaseSlingPull);
+
+    shoeSlingCanvas.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      startSlingPull(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!isPullingSling) return;
+      const t = e.touches[0];
+      moveSlingPull(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', releaseSlingPull);
+
+    function triggerShoeDrop() {
+      scene5CurrentStep = 5;
+      setScene5StepVisual(5);
+
+      AudioManager.playNarration('5-5');
+      scene5Story.innerHTML =
+        '너무 급히 뛰어 내려가던 바람에,<br>' +
+        '반짝이는 유리구두 한 짝이 그만 계단 위로 떨어지고 말았답니다.';
+
+      playFramesOnCanvasOnce(
+        './5-5.gif',
+        document.getElementById('s5Step5Canvas'),
+        document.getElementById('s5Step5Fallback'),
+        SCENE5_SPEED,
+        () => { scene5NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function handleScene5Next() {
+      SoundFX.playPageTurn();
+      if (scene5CurrentStep === 1) {
+        goToScene5Step2();
+      } else if (scene5CurrentStep === 2) {
+        goToScene5Step3();
+      } else if (scene5CurrentStep === 5) {
+        goToScene(6);
+      }
+    }
+
+    /* ==================== SCENE 6: 마법 공명 (꾹 눌러 빛 모으기) & 해피엔딩 ==================== */
+    let scene6CurrentStep = 0;
+
+    const hint6 = document.getElementById('hint6');
+    const scene6Story = document.getElementById('scene6Story');
+    const scene6NextBtn = document.getElementById('scene6NextBtn');
+    const scene6FlashOverlay = document.getElementById('scene6FlashOverlay');
+
+    function setScene6StepVisual(stepNum) {
+      document.querySelectorAll('.scene6-step').forEach((el, idx) => {
+        el.classList.toggle('active', idx + 1 === stepNum);
+      });
+    }
+
+    function startScene6() {
+      if (scene6CurrentStep !== 0) return;
+      scene6CurrentStep = 1;
+      setScene6StepVisual(1);
+      scene6NextBtn.classList.remove('visible');
+      scene6NextBtn.textContent = '다음으로 →';
+      hint6.classList.add('hidden');
+
+      AudioManager.playNarration('6-1');
+      scene6Story.innerHTML =
+        '다음 날 아침, 왕자님은 계단에 남겨진 유리구두 한 짝을 들고<br>' +
+        '온 마을을 돌아다니며 구두의 주인을 애타게 찾았어요.';
+
+      playFramesOnCanvasOnce(
+        './6-1.gif',
+        document.getElementById('s6Step1Canvas'),
+        document.getElementById('s6Step1Fallback'),
+        SCENE6_SPEED,
+        () => { scene6NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function goToScene6Step2() {
+      scene6CurrentStep = 2;
+      setScene6StepVisual(2);
+      scene6NextBtn.classList.remove('visible');
+
+      AudioManager.playNarration('6-2');
+      scene6Story.innerHTML =
+        '마침내 신데렐라의 집에 도착한 왕자님은<br>' +
+        '신데렐라 앞에 정중히 무릎을 꿇고 반짝이는 유리구두를 건네었어요.';
+
+      playFramesOnCanvasOnce(
+        './6-2.gif',
+        document.getElementById('s6Step2Canvas'),
+        document.getElementById('s6Step2Fallback'),
+        SCENE6_SPEED,
+        () => { scene6NextBtn.classList.add('visible'); }
+      );
+    }
+
+    /* ---- 6-3: 마법 공명 인터랙션 (유리구두 2초 꾹 누르기) ---- */
+    const fitMagicCanvas = document.getElementById('fitMagicCanvas');
+    const fitCtx = fitMagicCanvas.getContext('2d');
+    fitMagicCanvas.width = CANVAS_W;
+    fitMagicCanvas.height = CANVAS_H;
+
+    const FIT_SHOE_X = 382;
+    const FIT_SHOE_Y = 148;
+    const FIT_FOOT_X = 242;
+    const FIT_FOOT_Y = 248;
+
+    let isFitMagicActive = false;
+    let isHoldingFitMagic = false;
+    let isShoeFitted = false;
+    let fitCharge = 0;
+    let fitLastFrameTime = 0;
+    let fitParticles = [];
+    let fitAnimFrame = null;
+
+    function goToScene6Step3() {
+      scene6CurrentStep = 3;
+      setScene6StepVisual(3);
+      scene6NextBtn.classList.remove('visible');
+
+      drawFrameOnCanvas(
+        './6-3f_2.gif',
+        document.getElementById('s6Step3Canvas'),
+        document.getElementById('s6Step3Fallback'),
+        0
+      );
+
+      AudioManager.playNarration('6-3');
+      scene6Story.innerHTML =
+        '신데렐라가 조심스럽게 발을 내밀었어요.<br>' +
+        '사실 왕자님은 이미, 구두의 주인이 그녀라는 사실을 직감했어요.';
+
+      setTimeout(() => {
+        hint6.textContent = '유리구두를 꾹 눌러 마법의 빛을 모아보세요';
+        hint6.classList.remove('hidden');
+        startFitMagicInteraction();
+      }, 350);
+    }
+
+    function startFitMagicInteraction() {
+      isFitMagicActive = true;
+      isHoldingFitMagic = false;
+      isShoeFitted = false;
+      fitCharge = 0;
+      fitParticles = [];
+      fitLastFrameTime = performance.now();
+      fitMagicCanvas.classList.add('ready');
+      renderFitMagic();
+    }
+
+    function renderFitMagic() {
+      if (!isFitMagicActive) return;
+      const now = performance.now();
+      const dt = Math.min(50, now - fitLastFrameTime);
+      fitLastFrameTime = now;
+
+      if (isHoldingFitMagic && !isShoeFitted) {
+        fitCharge = Math.min(1, fitCharge + dt / 2000);
+        SoundFX.playResonanceTick(fitCharge);
+
+        for (let i = 0; i < 3; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const dist = 65 + Math.random() * 55;
+          fitParticles.push({
+            x: FIT_SHOE_X + Math.cos(a) * dist,
+            y: FIT_SHOE_Y + Math.sin(a) * dist,
+            tx: Math.random() < 0.45 ? FIT_FOOT_X : FIT_SHOE_X,
+            ty: Math.random() < 0.45 ? FIT_FOOT_Y : FIT_SHOE_Y,
+            r: Math.random() * 2.6 + 1.2,
+            life: 1.0,
+            isGold: Math.random() < 0.55
+          });
+        }
+
+        if (fitCharge >= 1) {
+          triggerShoeFit();
+          return;
+        }
+      } else if (!isShoeFitted && fitCharge > 0) {
+        fitCharge = Math.max(0, fitCharge - dt / 1200);
+      }
+
+      fitCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      const t = now * 0.003;
+      const pulse = Math.sin(t * 1.8) * 4;
+
+      fitCtx.save();
+      const baseR = 46 + fitCharge * 42 + pulse;
+      const halo = fitCtx.createRadialGradient(FIT_SHOE_X, FIT_SHOE_Y, 4, FIT_SHOE_X, FIT_SHOE_Y, baseR);
+      halo.addColorStop(0, `rgba(255, 252, 230, ${0.42 + fitCharge * 0.5})`);
+      halo.addColorStop(0.5, `rgba(185, 232, 255, ${0.22 + fitCharge * 0.45})`);
+      halo.addColorStop(1, 'rgba(185, 232, 255, 0)');
+      fitCtx.fillStyle = halo;
+      fitCtx.beginPath();
+      fitCtx.arc(FIT_SHOE_X, FIT_SHOE_Y, baseR, 0, Math.PI * 2);
+      fitCtx.fill();
+      fitCtx.restore();
+
+      const ringR = 34 + fitCharge * 28;
+      fitCtx.save();
+      fitCtx.translate(FIT_SHOE_X, FIT_SHOE_Y);
+      fitCtx.rotate(t * (0.6 + fitCharge * 2.4));
+      fitCtx.strokeStyle = `rgba(255, 238, 175, ${0.45 + fitCharge * 0.55})`;
+      fitCtx.lineWidth = 1.8 + fitCharge * 1.4;
+      fitCtx.setLineDash([8, 6]);
+      fitCtx.beginPath();
+      fitCtx.arc(0, 0, ringR, 0, Math.PI * 2);
+      fitCtx.stroke();
+
+      if (fitCharge > 0.05) {
+        fitCtx.setLineDash([]);
+        fitCtx.strokeStyle = `rgba(200, 238, 255, ${fitCharge * 0.75})`;
+        fitCtx.lineWidth = 1.3;
+        for (let k = 0; k < 2; k++) {
+          fitCtx.beginPath();
+          for (let j = 0; j < 3; j++) {
+            const ang = (j * Math.PI * 2) / 3 + (k * Math.PI) / 3;
+            const px = Math.cos(ang) * (ringR * 0.82);
+            const py = Math.sin(ang) * (ringR * 0.82);
+            if (j === 0) fitCtx.moveTo(px, py);
+            else fitCtx.lineTo(px, py);
+          }
+          fitCtx.closePath();
+          fitCtx.stroke();
+        }
+      }
+      fitCtx.restore();
+
+      if (fitCharge > 0.01) {
+        fitCtx.save();
+        fitCtx.beginPath();
+        fitCtx.arc(FIT_SHOE_X, FIT_SHOE_Y, ringR + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fitCharge);
+        fitCtx.strokeStyle = '#fff5cc';
+        fitCtx.lineWidth = 4;
+        fitCtx.lineCap = 'round';
+        fitCtx.shadowColor = 'rgba(255, 220, 120, 0.95)';
+        fitCtx.shadowBlur = 14;
+        fitCtx.stroke();
+        fitCtx.restore();
+
+        fitCtx.save();
+        const footR = 24 + fitCharge * 26 + pulse * 0.6;
+        const fGrad = fitCtx.createRadialGradient(FIT_FOOT_X, FIT_FOOT_Y, 2, FIT_FOOT_X, FIT_FOOT_Y, footR);
+        fGrad.addColorStop(0, `rgba(255, 248, 215, ${fitCharge * 0.65})`);
+        fGrad.addColorStop(0.55, `rgba(185, 232, 255, ${fitCharge * 0.35})`);
+        fGrad.addColorStop(1, 'rgba(185, 232, 255, 0)');
+        fitCtx.fillStyle = fGrad;
+        fitCtx.beginPath();
+        fitCtx.arc(FIT_FOOT_X, FIT_FOOT_Y, footR, 0, Math.PI * 2);
+        fitCtx.fill();
+        fitCtx.restore();
+      }
+
+      fitParticles.forEach((p) => {
+        const dx = p.tx - p.x;
+        const dy = p.ty - p.y;
+        p.x += dx * 0.065 - dy * 0.03;
+        p.y += dy * 0.065 + dx * 0.03;
+        p.life -= 0.025;
+        if (p.life <= 0) return;
+
+        fitCtx.save();
+        fitCtx.fillStyle = p.isGold
+          ? `rgba(255, 240, 175, ${p.life})`
+          : `rgba(195, 238, 255, ${p.life})`;
+        fitCtx.shadowColor = p.isGold ? '#ffd873' : '#94d9ff';
+        fitCtx.shadowBlur = 8;
+        fitCtx.beginPath();
+        fitCtx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        fitCtx.fill();
+        fitCtx.restore();
+      });
+      fitParticles = fitParticles.filter(p => p.life > 0);
+
+      fitAnimFrame = requestAnimationFrame(renderFitMagic);
+    }
+
+    function tryStartFitHold(clientX, clientY) {
+      if (!isFitMagicActive || isShoeFitted) return;
+      const pt = getCanvasPoint(fitMagicCanvas, clientX, clientY);
+      if (Math.hypot(pt.x - FIT_SHOE_X, pt.y - FIT_SHOE_Y) <= 115) {
+        isHoldingFitMagic = true;
+      }
+    }
+
+    fitMagicCanvas.addEventListener('mousedown', (e) => { tryStartFitHold(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', () => { isHoldingFitMagic = false; });
+
+    fitMagicCanvas.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      tryStartFitHold(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', () => { isHoldingFitMagic = false; });
+
+    function triggerShoeFit() {
+      if (isShoeFitted) return;
+      isShoeFitted = true;
+      isHoldingFitMagic = false;
+      isFitMagicActive = false;
+      if (fitAnimFrame) cancelAnimationFrame(fitAnimFrame);
+
+      fitMagicCanvas.classList.remove('ready');
+      fitCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      hint6.classList.add('hidden');
+
+      AudioManager.playNarration('6-4');
+      triggerFlash(scene6FlashOverlay);
+
+      scene6Story.innerHTML =
+        '유리구두는 스스로 마법처럼 신데렐라의 발에 쏙 들어갔어요!<br>' +
+        '마치 유리구두가 지금껏 신데렐라를 애타게 찾고있던것처럼 말이죠!';
+
+      playFramesOnCanvasOnce(
+        './6-3f_2.gif',
+        document.getElementById('s6Step3Canvas'),
+        document.getElementById('s6Step3Fallback'),
+        SCENE6_SPEED,
+        () => { scene6NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function goToScene6Step4() {
+      scene6CurrentStep = 4;
+      setScene6StepVisual(4);
+      scene6NextBtn.classList.remove('visible');
+      scene6NextBtn.textContent = '처음부터 다시 보기 ↺';
+
+      AudioManager.playNarration('6-5');
+      scene6Story.innerHTML =
+        '그렇게 두 사람은 왕궁으로 돌아가 서로의 손을 꼭 맞잡고<br>' +
+        '오래오래 행복하게 살았답니다.';
+
+      playFramesOnCanvasOnce(
+        './6-4.gif',
+        document.getElementById('s6Step4Canvas'),
+        document.getElementById('s6Step4Fallback'),
+        SCENE6_SPEED,
+        () => { scene6NextBtn.classList.add('visible'); }
+      );
+    }
+
+    function handleScene6Next() {
+      SoundFX.playPageTurn();
+      if (scene6CurrentStep === 1) {
+        goToScene6Step2();
+      } else if (scene6CurrentStep === 2) {
+        goToScene6Step3();
+      } else if (scene6CurrentStep === 3) {
+        goToScene6Step4();
+      } else if (scene6CurrentStep === 4) {
+        location.reload();
+      }
+    }
+
+    /* ==================== 씬 전환 및 초기화 ==================== */
+    function goToScene(num) {
+      SoundFX.playPageTurn();
+      document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+      document.getElementById(`scene${num}`).classList.add('active');
+
+      if (num === 2) {
+        AudioManager.playNarration('2-1');
+      } else if (num === 3) {
+        startScene3();
+      } else if (num === 4) {
+        startScene4();
+      } else if (num === 5) {
+        startScene5();
+      } else if (num === 6) {
+        startScene6();
+      }
+    }
+
+    async function initStorybook() {
+      initDustLayer();
+
+      AudioManager.ensureBgmPlaying();
+      AudioManager.playNarration('1-1');
+
+      await Promise.all([
+        preloadGifFrames('./1-before.gif'),
+        preloadGifFrames('./1-after.gif'),
+        preloadGifFrames('./2-after.gif'),
+        preloadGifFrames('./3-before.gif'),
+        preloadGifFrames('./3-middle.gif'),
+        preloadGifFrames('./3-middle2.gif'),
+        preloadGifFrames('./3-after.gif'),
+        preloadGifFrames('./4-first.gif'),
+        preloadGifFrames('./4-second.gif'),
+        preloadGifFrames('./4-third.gif'),
+        preloadGifFrames('./5-1.gif'),
+        preloadGifFrames('./5-2.gif'),
+        preloadGifFrames('./5-3.gif'),
+        preloadGifFrames('./5-4.gif'),
+        preloadGifFrames('./5-5.gif'),
+        preloadGifFrames('./6-1.gif'),
+        preloadGifFrames('./6-2.gif'),
+        preloadGifFrames('./6-3f_2.gif'),
+        preloadGifFrames('./6-4.gif')
+      ]);
+
+      // 2번 씬 봉투 두 번째 프레임(인덱스 1) 미리 그려두기
+      drawFrameOnCanvas(
+        './2-after.gif',
+        document.getElementById('envelopeCanvas'),
+        document.getElementById('envelopeFallbackImg'),
+        1
+      );
+
+      // 1번 씬 시작
+      const beforeCanvas = document.getElementById('scene1BeforeCanvas');
+      const beforeFallback = document.getElementById('scene1BeforeFallback');
+      playFramesOnCanvasOnce('./1-before.gif', beforeCanvas, beforeFallback, SCENE1_BEFORE_SPEED);
+    }
+
+    initStorybook();
+  </script>
+</body>
+</html>

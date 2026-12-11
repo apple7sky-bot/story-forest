@@ -1,0 +1,10 @@
+{
+  "description": "수채화 감성으로 동화책을 둘러보고 찜 목록을 관리하며, 신데렐라 이야기를 인터랙티브하게 즐길 수 있는 어린이와 가족을 위한 플랫폼입니다.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

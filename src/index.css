@@ -1,0 +1,1112 @@
+@import url("https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap");
+@import "tailwindcss";
+
+:root {
+  color: #263c36;
+  background: #f7f4ed;
+  font-family: "Gowun Dodum", sans-serif;
+  font-synthesis: none;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 9% 12%, rgba(191, 209, 196, 0.2), transparent 24rem),
+      radial-gradient(circle at 90% 32%, rgba(220, 199, 178, 0.18), transparent 25rem),
+      #f7f4ed;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+.site-shell {
+  min-height: 100vh;
+}
+
+.opening {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  background: #f7f4ed;
+  animation: opening-away 700ms 1.8s forwards cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.opening::after {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
+  content: "";
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+@keyframes opening-away {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  99% {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+.opening-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  color: #29443b;
+  animation: opening-content-in 850ms 120ms both cubic-bezier(0.22, 0.75, 0.24, 1);
+}
+
+@keyframes opening-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.opening-book {
+  position: relative;
+  width: 94px;
+  height: 64px;
+  margin-bottom: 28px;
+  perspective: 500px;
+}
+
+.opening-page {
+  position: absolute;
+  bottom: 0;
+  width: 47px;
+  height: 55px;
+  border: 1.5px solid #48685d;
+  background: rgba(251, 248, 239, 0.8);
+  box-shadow: 0 8px 20px rgba(55, 79, 70, 0.07);
+}
+
+.opening-page-left {
+  right: 50%;
+  border-radius: 16px 2px 2px 5px;
+  transform: rotateY(88deg);
+  transform-origin: right bottom;
+  animation: page-open-left 900ms 240ms forwards cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.opening-page-right {
+  left: 50%;
+  border-radius: 2px 16px 5px 2px;
+  transform: rotateY(-88deg);
+  transform-origin: left bottom;
+  animation: page-open-right 900ms 240ms forwards cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes page-open-left {
+  to { transform: rotateY(-8deg) rotateZ(-3deg); }
+}
+
+@keyframes page-open-right {
+  to { transform: rotateY(8deg) rotateZ(3deg); }
+}
+
+.opening-sprout {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 1.5px;
+  height: 0;
+  background: #56766a;
+  transform-origin: bottom;
+  animation: sprout-grow 500ms 850ms forwards ease-out;
+}
+
+.opening-sprout i {
+  position: absolute;
+  top: 6px;
+  width: 18px;
+  height: 9px;
+  background: #789486;
+  opacity: 0;
+  transform: scale(0);
+  animation: leaf-grow 450ms 1.12s forwards ease-out;
+}
+
+.opening-sprout i:first-child {
+  right: 0;
+  border-radius: 100% 0 100% 0;
+  transform-origin: right bottom;
+}
+
+.opening-sprout i:last-child {
+  left: 1px;
+  border-radius: 0 100% 0 100%;
+  transform-origin: left bottom;
+  animation-delay: 1.22s;
+}
+
+@keyframes sprout-grow {
+  to { height: 37px; }
+}
+
+@keyframes leaf-grow {
+  to {
+    opacity: 0.8;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+.opening-content > p {
+  color: #849089;
+  font-family: "Gowun Batang", serif;
+  font-size: 11px;
+  letter-spacing: 0.17em;
+  opacity: 0;
+  animation: opening-copy-in 500ms 1.18s forwards ease-out;
+}
+
+.opening-title {
+  display: flex;
+  margin-top: 9px;
+  font-family: "Gowun Batang", serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.opening-title span:not(.opening-space) {
+  opacity: 0;
+  transform: translateY(8px);
+  animation: title-letter-in 420ms forwards cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.opening-title span:nth-child(1) { animation-delay: 1.28s; }
+.opening-title span:nth-child(2) { animation-delay: 1.34s; }
+.opening-title span:nth-child(3) { animation-delay: 1.4s; }
+.opening-title span:nth-child(5) { animation-delay: 1.52s; }
+
+.opening-space {
+  width: 0.35em;
+}
+
+@keyframes opening-copy-in {
+  to { opacity: 1; }
+}
+
+@keyframes title-letter-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.watercolor-bloom {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  filter: blur(14px);
+  transform: scale(0.3);
+  animation: watercolor-spread 1.7s forwards cubic-bezier(0.15, 0.6, 0.3, 1);
+}
+
+.bloom-one {
+  top: 13%;
+  left: 10%;
+  width: min(42vw, 520px);
+  height: min(42vw, 520px);
+  background: radial-gradient(circle at 45% 45%, rgba(130, 162, 148, 0.3), rgba(164, 188, 176, 0.1) 48%, transparent 72%);
+  animation-delay: 100ms;
+}
+
+.bloom-two {
+  right: 5%;
+  bottom: 4%;
+  width: min(50vw, 640px);
+  height: min(50vw, 640px);
+  background: radial-gradient(circle at 50% 50%, rgba(202, 168, 138, 0.22), rgba(223, 199, 173, 0.08) 47%, transparent 70%);
+  animation-delay: 260ms;
+}
+
+.bloom-three {
+  top: 35%;
+  left: 37%;
+  width: min(31vw, 400px);
+  height: min(31vw, 400px);
+  background: radial-gradient(circle, rgba(185, 149, 146, 0.13), transparent 68%);
+  animation-delay: 420ms;
+}
+
+@keyframes watercolor-spread {
+  40% { opacity: 0.65; }
+  to {
+    opacity: 0.38;
+    transform: scale(1);
+  }
+}
+
+.site-header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  width: min(1280px, calc(100% - 72px));
+  height: 96px;
+  margin: 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(69, 91, 83, 0.13);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #29443b;
+  font-family: "Gowun Batang", serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+}
+
+.brand-mark svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.35;
+}
+
+.site-header nav {
+  display: flex;
+  align-self: stretch;
+  gap: 38px;
+}
+
+.site-header nav button {
+  position: relative;
+  padding: 2px 2px 0;
+  color: #7a817d;
+  font-size: 15px;
+  transition: color 180ms ease;
+}
+
+.site-header nav button::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: #355b50;
+  content: "";
+  opacity: 0;
+  transform: scaleX(0.5);
+  transition: 180ms ease;
+}
+
+.site-header nav button:hover,
+.site-header nav button.active {
+  color: #29443b;
+}
+
+.site-header nav button.active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.home-main {
+  width: min(1280px, calc(100% - 72px));
+  margin: 0 auto;
+  padding: 76px 0 110px;
+}
+
+.intro {
+  position: relative;
+  margin-bottom: 58px;
+  text-align: center;
+}
+
+.eyebrow {
+  color: #73867e;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  line-height: 1.5;
+}
+
+.intro h1 {
+  margin-top: 17px;
+  color: #243c34;
+  font-family: "Gowun Batang", serif;
+  font-size: clamp(35px, 4vw, 53px);
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 1.35;
+}
+
+.intro-copy {
+  margin-top: 19px;
+  color: #78817d;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.mobile-break {
+  display: none;
+}
+
+.leaf {
+  position: absolute;
+  display: block;
+  width: 45px;
+  height: 17px;
+  border-radius: 100% 0 100% 0;
+  background: #a6b6a8;
+  opacity: 0.35;
+  filter: blur(0.3px);
+}
+
+.leaf-one {
+  top: 34px;
+  left: 19%;
+  rotate: 20deg;
+}
+
+.leaf-two {
+  right: 19%;
+  bottom: 20px;
+  rotate: 205deg;
+  scale: 0.7;
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.story-card {
+  overflow: hidden;
+  border: 1px solid rgba(72, 89, 82, 0.11);
+  border-radius: 4px 4px 18px 4px;
+  background: rgba(255, 253, 248, 0.78);
+  box-shadow: 0 14px 45px rgba(51, 69, 63, 0.06);
+  opacity: 0;
+  transform: translateY(12px);
+  animation: card-in 650ms var(--delay) forwards cubic-bezier(0.2, 0.75, 0.2, 1);
+  transition:
+    box-shadow 260ms ease,
+    transform 260ms ease;
+}
+
+@keyframes card-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.story-card:hover {
+  box-shadow: 0 22px 55px rgba(49, 71, 62, 0.12);
+  transform: translateY(-5px);
+}
+
+.art-button {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 1.15 / 1;
+  background: #e7e7dd;
+}
+
+.story-art {
+  width: 100%;
+  height: 100%;
+  transition: transform 800ms cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+.story-card:hover .story-art {
+  transform: scale(1.035);
+}
+
+.read-label {
+  position: absolute;
+  right: 16px;
+  bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 999px;
+  padding: 9px 12px 9px 14px;
+  background: rgba(40, 61, 54, 0.68);
+  color: white;
+  font-size: 11px;
+  opacity: 0;
+  backdrop-filter: blur(7px);
+  transform: translateY(6px);
+  transition: 220ms ease;
+}
+
+.read-label svg,
+.next-page svg,
+.reader-back svg {
+  width: 15px;
+  height: 15px;
+}
+
+.story-card:hover .read-label,
+.art-button:focus-visible .read-label {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card-content {
+  display: flex;
+  min-height: 159px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 23px 20px 21px 23px;
+}
+
+.original-title {
+  color: #9a9386;
+  font-family: "Gowun Batang", serif;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.card-content h2 {
+  margin-top: 6px;
+  color: #253e35;
+  font-family: "Gowun Batang", serif;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.story-description {
+  margin-top: 9px;
+  color: #848783;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.heart-button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #dddcd5;
+  border-radius: 50%;
+  color: #8e9691;
+  transition: 180ms ease;
+}
+
+.heart-button svg {
+  width: 17px;
+  height: 17px;
+}
+
+.heart-button:hover {
+  border-color: #b87976;
+  color: #b45f5d;
+  transform: scale(1.05);
+}
+
+.heart-button.saved {
+  border-color: rgba(181, 91, 87, 0.24);
+  background: #f9e9e6;
+  color: #b55b57;
+}
+
+.empty-state {
+  display: flex;
+  min-height: 350px;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  border: 1px dashed rgba(63, 88, 78, 0.22);
+  border-radius: 6px 6px 26px 6px;
+  background: rgba(255, 255, 255, 0.24);
+  text-align: center;
+}
+
+.empty-heart {
+  color: #a6afa9;
+}
+
+.empty-heart svg {
+  width: 28px;
+  height: 28px;
+}
+
+.empty-state h2 {
+  margin-top: 18px;
+  font-family: "Gowun Batang", serif;
+  font-size: 24px;
+}
+
+.empty-state p {
+  margin-top: 10px;
+  color: #858b87;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.empty-state button,
+.modal-confirm {
+  margin-top: 23px;
+  border-radius: 999px;
+  background: #355b50;
+  padding: 11px 22px;
+  color: white;
+  font-size: 13px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(30, 45, 40, 0.4);
+  backdrop-filter: blur(7px);
+  animation: fade-in 180ms ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+.coming-modal {
+  position: relative;
+  width: min(420px, 100%);
+  overflow: hidden;
+  border-radius: 5px 5px 28px 5px;
+  background: #fbf8f1;
+  padding: 28px 35px 34px;
+  box-shadow: 0 30px 90px rgba(24, 39, 34, 0.25);
+  text-align: center;
+  animation: modal-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+.modal-close {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(250, 248, 242, 0.85);
+  color: #51665e;
+}
+
+.modal-close svg {
+  width: 17px;
+  height: 17px;
+}
+
+.modal-art {
+  height: 170px;
+  margin: -28px -35px 27px;
+  overflow: hidden;
+}
+
+.coming-modal h2 {
+  margin-top: 9px;
+  color: #29443b;
+  font-family: "Gowun Batang", serif;
+  font-size: 29px;
+  font-weight: 700;
+}
+
+.coming-modal > p:not(.eyebrow) {
+  margin-top: 13px;
+  color: #858984;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.modal-confirm {
+  min-width: 108px;
+}
+
+.reader-page {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  justify-content: center;
+  padding: 70px max(36px, calc((100vw - 1240px) / 2));
+}
+
+.reader-back {
+  position: absolute;
+  top: 38px;
+  left: max(36px, calc((100vw - 1240px) / 2));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #65766f;
+  font-size: 13px;
+}
+
+.reader-progress {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: rgba(52, 84, 73, 0.1);
+}
+
+.reader-progress span {
+  display: block;
+  height: 100%;
+  background: #55786c;
+}
+
+.reader-spread {
+  display: grid;
+  overflow: hidden;
+  min-height: 650px;
+  grid-template-columns: 1.08fr 0.92fr;
+  border: 1px solid rgba(64, 83, 76, 0.12);
+  border-radius: 4px 4px 32px 4px;
+  background: #fcfaf5;
+  box-shadow: 0 30px 100px rgba(49, 68, 61, 0.1);
+}
+
+.reader-illustration {
+  min-height: 600px;
+}
+
+.reader-copy {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  padding: 70px clamp(42px, 6vw, 90px);
+}
+
+.reader-copy h1 {
+  margin: 14px 0 35px;
+  color: #28443b;
+  font-family: "Gowun Batang", serif;
+  font-size: clamp(36px, 4vw, 55px);
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 1.3;
+}
+
+.reader-copy > p:not(.eyebrow) {
+  margin-bottom: 18px;
+  color: #69756f;
+  font-family: "Gowun Batang", serif;
+  font-size: 15px;
+  line-height: 2.05;
+}
+
+.next-page {
+  display: flex;
+  margin-top: 29px;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #83978f;
+  padding: 0 1px 7px;
+  color: #355b50;
+  font-size: 13px;
+}
+
+.page-number {
+  margin-top: 18px;
+  color: #939a96;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-align: center;
+}
+
+@media (max-width: 1050px) {
+  .story-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .reader-spread {
+    min-height: 570px;
+  }
+
+  .reader-copy {
+    padding: 50px 42px;
+  }
+}
+
+@media (max-width: 680px) {
+  .site-header {
+    width: calc(100% - 36px);
+    height: 76px;
+  }
+
+  .brand {
+    font-size: 17px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .site-header nav {
+    gap: 20px;
+  }
+
+  .site-header nav button {
+    font-size: 13px;
+  }
+
+  .home-main {
+    width: calc(100% - 36px);
+    padding: 57px 0 80px;
+  }
+
+  .intro {
+    margin-bottom: 40px;
+  }
+
+  .intro h1 {
+    margin-top: 13px;
+    font-size: 34px;
+  }
+
+  .intro-copy {
+    font-size: 13px;
+  }
+
+  .mobile-break {
+    display: block;
+  }
+
+  .leaf {
+    display: none;
+  }
+
+  .story-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .art-button {
+    aspect-ratio: 1.35 / 1;
+  }
+
+  .read-label {
+    opacity: 1;
+    transform: none;
+  }
+
+  .card-content {
+    min-height: 145px;
+  }
+
+  .reader-page {
+    justify-content: flex-start;
+    padding: 90px 18px 40px;
+  }
+
+  .reader-back {
+    top: 34px;
+    left: 20px;
+  }
+
+  .reader-spread {
+    grid-template-columns: 1fr;
+  }
+
+  .reader-illustration {
+    min-height: auto;
+    aspect-ratio: 1.15;
+  }
+
+  .reader-copy {
+    padding: 45px 30px 50px;
+  }
+
+  .reader-copy h1 {
+    margin-bottom: 26px;
+    font-size: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening {
+    animation: opening-away 150ms 350ms forwards;
+  }
+
+  .opening-content,
+  .opening-page,
+  .opening-sprout,
+  .opening-sprout i,
+  .opening-content > p,
+  .opening-title span:not(.opening-space),
+  .watercolor-bloom {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@900&display=swap');
+
+.cinema-curtain-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #2a1418 0%, #13090b 100%);
+  pointer-events: auto;
+}
+
+.cinema-stage-backdrop {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+  gap: 14px;
+  color: #fff7e2;
+}
+
+.cinema-stage-subtitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: rgba(255, 224, 165, 0.85);
+}
+
+.cinema-stage-heading {
+  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fff8e7;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.8);
+}
+
+.cinema-stage-copy {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: rgba(255, 248, 232, 0.88);
+  max-width: 460px;
+  word-break: keep-all;
+}
+
+.cinema-start-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cinema-start-actions.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.cinema-start-btn {
+  background: #fff6de;
+  color: #261113;
+  border: none;
+  padding: 13px 32px;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.cinema-start-btn:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+}
+
+.cinema-back-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff7e2;
+  border: 1px solid rgba(255, 246, 222, 0.35);
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.cinema-back-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.cinema-curtain {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  z-index: 2;
+  background-color: #6d141c;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 215, 165, 0.16) 0px,
+      rgba(55, 6, 12, 0.62) 16px,
+      rgba(155, 26, 37, 0.76) 32px,
+      rgba(42, 4, 9, 0.68) 48px,
+      rgba(130, 20, 30, 0.58) 64px
+    ),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 140, 140, 0.24), transparent 65%),
+    linear-gradient(180deg, #7e1620 0%, #560d14 55%, #37060b 100%);
+  box-shadow:
+    inset 0 -18px 36px rgba(25, 2, 5, 0.75),
+    0 10px 50px rgba(0, 0, 0, 0.85);
+  will-change: transform, background-position;
+}
+
+.cinema-curtain-left {
+  left: 0;
+  border-right: 3px solid rgba(244, 200, 112, 0.6);
+  transform: translateX(0%);
+  animation: curtainFlutterLeft 1.25s ease-in-out infinite;
+}
+
+.cinema-curtain-right {
+  right: 0;
+  border-left: 3px solid rgba(244, 200, 112, 0.6);
+  transform: translateX(0%);
+  animation: curtainFlutterRight 1.25s ease-in-out infinite;
+}
+
+/* 닫혀 있을 때 주름이 출렁이며 찰랑거리는 모션 */
+@keyframes curtainFlutterLeft {
+  0%, 100% {
+    transform: translateX(0%);
+    background-position: 0px 0px, 0 0, 0 0;
+  }
+  50% {
+    transform: translateX(0.8%);
+    background-position: 14px 0px, 0 0, 0 0;
+  }
+}
+
+@keyframes curtainFlutterRight {
+  0%, 100% {
+    transform: translateX(0%);
+    background-position: 0px 0px, 0 0, 0 0;
+  }
+  50% {
+    transform: translateX(-0.8%);
+    background-position: -14px 0px, 0 0, 0 0;
+  }
+}
+
+/* 열릴 때 양옆으로 스르륵 걷히는 전용 애니메이션 */
+.cinema-curtain-stage.is-open .cinema-curtain-left {
+  animation: curtainOpenLeft 1.55s cubic-bezier(0.32, 0.92, 0.35, 1) forwards;
+}
+
+.cinema-curtain-stage.is-open .cinema-curtain-right {
+  animation: curtainOpenRight 1.55s cubic-bezier(0.32, 0.92, 0.35, 1) forwards;
+}
+
+@keyframes curtainOpenLeft {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-105%);
+  }
+}
+
+@keyframes curtainOpenRight {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(105%);
+  }
+}
+
+.cinema-curtain-label {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  font-family: 'Cinzel', 'Impact', 'Arial Black', Georgia, serif;
+  color: #fff6df;
+  font-size: clamp(1.9rem, 4.2vw, 3.4rem);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-shadow:
+    0 2px 0 rgba(70, 8, 14, 0.95),
+    0 5px 18px rgba(0, 0, 0, 0.9),
+    0 0 28px rgba(255, 214, 130, 0.35);
+  transition: opacity 0.45s ease, transform 0.65s ease;
+  pointer-events: none;
+}
+
+.cinema-curtain-stage.is-open .cinema-curtain-label {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.08);
+}
