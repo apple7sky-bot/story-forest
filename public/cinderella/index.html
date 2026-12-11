@@ -16,7 +16,8 @@
     }
 
     body {
-      background: radial-gradient(circle at center, #2a1418 0%, #13090b 100%);
+      position: relative;
+      background: #13090b;
       color: #ffffff;
       font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif;
       display: flex;
@@ -26,9 +27,26 @@
       overflow: hidden;
     }
 
+    /* 기존 버건디 배경도 동화책과 함께 천천히 페이드인 */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #2a1418 0%, #13090b 100%);
+      opacity: 0;
+      pointer-events: none;
+      animation: bgGlowFadeIn 2.4s ease-out 2s forwards;
+    }
+
+    @keyframes bgGlowFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
     /* 16:9 동화책 프레임 */
     .storybook-frame {
       position: relative;
+      z-index: 1;
       width: 92vw;
       max-width: 1040px;
       aspect-ratio: 16 / 9;
@@ -36,6 +54,19 @@
       border-radius: 16px;
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 224, 165, 0.22);
       overflow: hidden;
+      opacity: 0;
+      animation: storybookFadeIn 2.4s cubic-bezier(0.22, 1, 0.36, 1) 2s forwards;
+    }
+
+    @keyframes storybookFadeIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
     }
 
     /* 홈으로 돌아가기 버튼 */
@@ -64,6 +95,19 @@
       background: rgba(66, 24, 30, 0.92);
       border-color: rgba(255, 232, 175, 0.65);
       transform: translateY(-1px);
+    }
+
+    /* 우측 상단 나레이션 표기 (배경 박스 없음 · 은은한 반투명) */
+    .narration-credit {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      z-index: 20;
+      color: rgba(255, 247, 226, 0.26);
+      font-size: 0.76rem;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     }
 
     /* 씬 전환 */
@@ -216,55 +260,124 @@
       }
     }
 
+    /* 세월이 묻은 듯한 빈티지 양피지 초대장 카드 */
     .opened-letter-card {
       position: absolute;
       top: 43%;
       left: 50%;
-      transform: translate(-50%, -35%) scale(0.85);
+      transform: translate(-50%, -35%) scale(0.85) rotate(-0.9deg);
       width: 58%;
       max-width: 560px;
-      padding: 30px 38px;
-      background: linear-gradient(180deg, #fcf6e8 0%, #f1e3c6 100%);
-      border: 2px solid #b8924a;
-      border-radius: 14px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 6px rgba(184, 146, 74, 0.18);
-      color: #362718;
+      padding: 42px 48px 40px;
+      /* 손으로 재단한 듯 미세하게 울퉁불퉁한 양피지 가장자리 */
+      clip-path: polygon(
+        0.6% 1.2%, 18% 0.3%, 39% 1.1%, 63% 0.2%, 84% 1.0%, 99.3% 0.5%,
+        99.8% 24%, 99.1% 52%, 99.7% 79%, 99.2% 99.1%,
+        81% 99.7%, 58% 98.9%, 34% 99.6%, 14% 99.0%, 0.5% 99.4%,
+        0.1% 74%, 0.8% 46%, 0.2% 21%
+      );
+      filter: drop-shadow(0 28px 34px rgba(0, 0, 0, 0.78));
+      background:
+        /* 오래된 물방울/찻잔 자국 느낌의 은은한 원형 얼룩 */
+        radial-gradient(circle at 84% 24%, transparent 18px, rgba(110, 62, 22, 0.12) 21px, rgba(110, 62, 22, 0.04) 24px, transparent 27px),
+        /* 모서리 그을림 및 세월의 얼룩(폭싱) */
+        radial-gradient(ellipse at 0% 0%, rgba(74, 38, 12, 0.42) 0%, transparent 46%),
+        radial-gradient(ellipse at 100% 0%, rgba(68, 34, 10, 0.38) 0%, transparent 44%),
+        radial-gradient(ellipse at 0% 100%, rgba(66, 32, 10, 0.44) 0%, transparent 48%),
+        radial-gradient(ellipse at 100% 100%, rgba(72, 36, 12, 0.46) 0%, transparent 50%),
+        radial-gradient(circle at 24% 72%, rgba(120, 72, 28, 0.16) 0%, transparent 28%),
+        /* 은은한 접힘 자국 */
+        linear-gradient(
+          180deg,
+          transparent 49.2%,
+          rgba(72, 40, 14, 0.09) 49.9%,
+          rgba(255, 246, 224, 0.22) 50.4%,
+          transparent 51.2%
+        ),
+        /* 깊이감 있는 바랜 양피지 베이스 */
+        linear-gradient(165deg, #eddcb8 0%, #dfc494 46%, #cca972 82%, #be965d 100%);
+      box-shadow:
+        inset 0 0 46px rgba(74, 38, 12, 0.52),
+        inset 0 0 14px rgba(48, 22, 6, 0.38);
+      color: #321d0c;
       text-align: center;
       opacity: 0;
       pointer-events: none;
       z-index: 7;
-      transition: all 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      transition: all 0.85s cubic-bezier(0.22, 1, 0.36, 1);
       font-family: 'Nanum Pen Script', cursive;
     }
 
+    /* 거친 양피지 섬유질 노이즈 */
+    .opened-letter-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='parchmentGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23parchmentGrain)' opacity='0.34'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+      opacity: 0.82;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 고전 왕실 이중 테두리 + 네 모서리 빈티지 문양 */
+    .opened-letter-card::after {
+      content: '';
+      position: absolute;
+      inset: 14px;
+      border: 1.5px solid rgba(98, 56, 20, 0.52);
+      outline: 1px solid rgba(98, 56, 20, 0.26);
+      outline-offset: -5px;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M2 22V2h20M6 18V6h12M6 6l6 6' fill='none' stroke='%23623814' stroke-width='1.2' opacity='0.6'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23623814' opacity='0.6'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M24 22V2H4M20 18V6H8M20 6l-6 6' fill='none' stroke='%23623814' stroke-width='1.2' opacity='0.6'/%3E%3Ccircle cx='14' cy='12' r='1.8' fill='%23623814' opacity='0.6'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M2 4v20h20M6 8v12h12M6 20l6-6' fill='none' stroke='%23623814' stroke-width='1.2' opacity='0.6'/%3E%3Ccircle cx='12' cy='14' r='1.8' fill='%23623814' opacity='0.6'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M24 4v20H4M20 8v12H8M20 20l-6-6' fill='none' stroke='%23623814' stroke-width='1.2' opacity='0.6'/%3E%3Ccircle cx='14' cy='14' r='1.8' fill='%23623814' opacity='0.6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: top 6px left 6px, top 6px right 6px, bottom 6px left 6px, bottom 6px right 6px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .opened-letter-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
     .scene2-container.show-letter .opened-letter-card {
-      transform: translate(-50%, -50%) scale(1);
+      transform: translate(-50%, -50%) scale(1) rotate(-0.9deg);
       opacity: 1;
       pointer-events: auto;
     }
 
     .letter-crown {
-      font-size: 1.65rem;
-      color: #9e2a2b;
-      margin-bottom: 4px;
+      font-size: 1.8rem;
+      color: rgba(124, 28, 26, 0.88);
+      margin-bottom: 2px;
       font-family: serif;
+      text-shadow:
+        0 1px 0 rgba(255, 244, 218, 0.55),
+        0 2px 5px rgba(72, 16, 16, 0.25);
     }
 
     .opened-letter-card h2 {
-      font-size: 2.25rem;
+      font-size: 2.35rem;
       font-weight: 400;
-      color: #7c1f24;
-      letter-spacing: 0.04em;
-      margin-bottom: 14px;
+      color: rgba(90, 24, 22, 0.9);
+      letter-spacing: 0.08em;
+      margin-bottom: 16px;
       padding-bottom: 10px;
-      border-bottom: 1px dashed rgba(158, 42, 43, 0.3);
+      border-bottom: 1px solid rgba(98, 56, 20, 0.34);
+      text-shadow: 0 1px 0 rgba(255, 244, 218, 0.5);
     }
 
     .opened-letter-card p {
       font-size: 1.68rem;
-      line-height: 1.55;
-      color: #3e2e1e;
+      line-height: 1.58;
+      color: rgba(46, 26, 10, 0.9);
       word-break: keep-all;
+      text-shadow: 0 0 1px rgba(46, 26, 10, 0.18), 0 1px 0 rgba(255, 244, 218, 0.4);
     }
 
     /* ==================== SCENE 3, 4, 5, 6 공통 스텝 ==================== */
@@ -527,9 +640,12 @@
       ← 홈으로
     </button>
 
+    <!-- 우측 상단 나레이션 표기 -->
+    <div class="narration-credit" aria-hidden="true">나래이션 : 허 윤</div>
+
     <!-- ==================== SCENE 1 ==================== -->
     <section id="scene1" class="scene active">
-      <div id="hint1" class="hint-pill">손끝으로 문질러 다락방의 먼지를 닦아주세요</div>
+      <div id="hint1" class="hint-pill">손끝으로 문질러 다락방의 먼지를 닦아 주세요</div>
 
       <img id="scene1BeforeFallback" class="scene-layer" src="./1-before.gif" alt="어두운 다락방에서 청소하는 소녀" />
       <canvas id="scene1BeforeCanvas" class="scene-layer"></canvas>
@@ -552,7 +668,7 @@
 
     <!-- ==================== SCENE 2 (2번째 프레임 대기 → 재생) ==================== -->
     <section id="scene2" class="scene">
-      <div id="hint2" class="hint-pill">붉은 왕관 인장을 눌러 초대장을 열어보세요</div>
+      <div id="hint2" class="hint-pill">붉은 왕관 인장을 눌러 초대장을 열어 보세요</div>
 
       <div id="scene2Container" class="scene2-container">
         <img id="envelopeFallbackImg" class="scene2-media" src="./2-before.png" alt="닫힌 왕실 초대장 봉투" />
@@ -571,7 +687,7 @@
           <p>
             “오늘 밤, 왕궁에서 성대한 무도회가 열립니다!<br>
             왕국의 모든 아가씨들을 기쁜 마음으로 초대하오니,<br>
-            부디 오셔서 아름다운 밤을 함께 빛내주세요.”
+            부디 오셔서 아름다운 밤을 함께 빛내 주세요.”
           </p>
         </div>
       </div>
@@ -579,7 +695,7 @@
       <div class="subtitle-overlay">
         <p id="scene2Story" class="subtitle-text">
           그러던 어느 날, 왕궁에서 온 나라의 아가씨들을 초대하는 편지가 도착했어요!<br>
-          붉은 왕관 인장을 눌러 비밀스러운 초대장을 열어볼까요?
+          붉은 왕관 인장을 눌러 비밀스러운 초대장을 열어 볼까요?
         </p>
       </div>
       <button id="toScene3Btn" class="next-btn" onclick="goToScene(3)">
@@ -632,7 +748,7 @@
 
     <!-- ==================== SCENE 4 ==================== -->
     <section id="scene4" class="scene">
-      <div id="hint4" class="hint-pill hidden">밤 정원에 떠다니는 별빛 3개를 눌러 소원을 모아보세요</div>
+      <div id="hint4" class="hint-pill hidden">밤 정원에 떠다니는 별빛 3개를 눌러 소원을 모아 보세요</div>
 
       <div id="scene4Step1" class="scene4-step active">
         <img id="s4FirstFallback" class="scene-layer" src="" alt="정원에서 슬퍼하는 신데렐라" />
@@ -671,7 +787,7 @@
 
     <!-- ==================== SCENE 5 ==================== -->
     <section id="scene5" class="scene">
-      <div id="hint5" class="hint-pill hidden">시계 테두리를 따라 시계 방향으로 돌려 열두 시에 맞춰보세요</div>
+      <div id="hint5" class="hint-pill hidden">시계 테두리를 따라 시계 방향으로 돌려 열두 시에 맞춰 보세요</div>
 
       <div id="scene5Step1" class="scene5-step active">
         <img id="s5Step1Fallback" class="scene-layer" src="" alt="무도회장에 등장한 신데렐라와 왕자님" />
@@ -715,7 +831,7 @@
 
     <!-- ==================== SCENE 6 (결말) ==================== -->
     <section id="scene6" class="scene">
-      <div id="hint6" class="hint-pill hidden">유리구두를 꾹 눌러 마법의 빛을 모아보세요</div>
+      <div id="hint6" class="hint-pill hidden">유리구두를 꾹 눌러 마법의 빛을 모아 보세요</div>
 
       <div id="scene6Step1" class="scene6-step active">
         <img id="s6Step1Fallback" class="scene-layer" src="" alt="마을을 돌며 유리구두의 주인을 찾는 왕자님" />
@@ -959,11 +1075,37 @@
         paperGain.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
 
         paperSrc.connect(filter);
-        filter.connect(paperGain);
+        paperSrc.connect(paperGain);
         paperGain.connect(masterGain);
         paperSrc.start(t + 0.08, 0.1, 0.55);
       }
 
+      /* 2-B. 두꺼운 양피지 초대장을 펼치는 소리 (Scene 2) */
+/* 2-B. 구겨진 양피지가 한 번에 펴지는 소리 (Scene 2) */
+function playPaperUnfold() {
+        ensureContext();
+        const t = ctx.currentTime;
+
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(900, t);
+        filter.frequency.exponentialRampToValueAtTime(2400, t + 0.09);
+        filter.frequency.exponentialRampToValueAtTime(850, t + 0.28);
+        filter.Q.setValueAtTime(1.4, t);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.085, t + 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        src.start(t, 0.15, 0.3);
+      }
       /* 3. 초대장이 팔랑이며 떨어지는 종이 소리 (Scene 3 · 약 1초 느리게 재생) */
       function playPaperDrop() {
         ensureContext();
@@ -1025,7 +1167,7 @@
         landSrc.start(t + 1.85, 0.6, 0.45);
       }
 
-      /* 4. 별빛 클릭 벨 소리 (Scene 4) */
+/* 4. 별빛 클릭 벨 소리 (Scene 4) */
       function playFireflyTap(stepIndex) {
         ensureContext();
         const scale = [783.99, 987.77, 1174.66];
@@ -1038,7 +1180,7 @@
         osc.frequency.setValueAtTime(freq, t);
 
         gain.gain.setValueAtTime(0.001, t);
-        gain.gain.exponentialRampToValueAtTime(0.09, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.025, t + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.75);
 
         osc.connect(gain);
@@ -1095,11 +1237,17 @@
       }
 
       /* 6. 실제 시계탑 대형 종소리 (Scene 5) */
+/* 6. 실제 시계탑 대형 종소리 (Scene 5) */
       function playMidnightBell() {
         ensureContext();
         const baseFreq = 220;
 
-        [0, 1.05].forEach((offset) => {
+        // 종소리 전용 볼륨 (기본 1.0 → 2.0으로 증폭, 필요시 이 숫자만 조절)
+        const bellGain = ctx.createGain();
+        bellGain.gain.value = 2.0;
+        bellGain.connect(masterGain);
+
+        [1.7, 3.95].forEach((offset) => {
           const t = ctx.currentTime + offset;
           const partials = [
             { ratio: 0.5,   amp: 0.14, dur: 2.8 },
@@ -1122,7 +1270,7 @@
             gain.gain.exponentialRampToValueAtTime(0.0004, t + p.dur);
 
             osc.connect(gain);
-            gain.connect(masterGain);
+            gain.connect(bellGain);
             osc.start(t);
             osc.stop(t + p.dur + 0.05);
           });
@@ -1140,7 +1288,7 @@
 
           strikeSrc.connect(strikeFilter);
           strikeFilter.connect(strikeGain);
-          strikeGain.connect(masterGain);
+          strikeGain.connect(bellGain);
           strikeSrc.start(t, 0, 0.08);
         });
       }
@@ -1168,29 +1316,55 @@
         osc.stop(t + 0.2);
       }
 
-      /* 8. 맑은 유리구두 떨어지는 소리 (Scene 5) */
-      function playGlassSlipper() {
+      /* 8. 유리구두가 돌계단에 떨어져 튕기는 소리 (Scene 5-5) */
+      function playGlassSlipperDrop() {
         ensureContext();
-        const hits = [
-          { delay: 0,    freq: 2093.0, amp: 0.09, dur: 0.65 },
-          { delay: 0.18, freq: 2489.0, amp: 0.06, dur: 0.45 },
-          { delay: 0.32, freq: 1760.0, amp: 0.04, dur: 0.50 }
+
+          const bounces = [
+          { delay: 0.54, baseFreq: 2680, amp: 0.10,  dur: 0.42 },
+          { delay: 2.47, baseFreq: 2840, amp: 0.07,  dur: 0.32 },
+          { delay: 2.74, baseFreq: 2760, amp: 0.045, dur: 0.24 },
+          { delay: 3.04, baseFreq: 2950, amp: 0.025, dur: 0.18 }
         ];
-        hits.forEach((h) => {
-          const t = ctx.currentTime + h.delay;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(h.freq, t);
 
-          gain.gain.setValueAtTime(0.001, t);
-          gain.gain.exponentialRampToValueAtTime(h.amp, t + 0.008);
-          gain.gain.exponentialRampToValueAtTime(0.0005, t + h.dur);
+        bounces.forEach((b) => {
+          const t = ctx.currentTime + b.delay;
 
-          osc.connect(gain);
-          gain.connect(masterGain);
-          osc.start(t);
-          osc.stop(t + h.dur + 0.05);
+          // 유리 특유의 비화성 배음 (맑고 단단한 '챙-쨍' 울림)
+          [1.0, 1.54, 2.21].forEach((ratio, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(b.baseFreq * ratio, t);
+
+            const partialAmp = b.amp * (i === 0 ? 1 : i === 1 ? 0.55 : 0.28);
+            const partialDur = b.dur / (1 + i * 0.45);
+
+            gain.gain.setValueAtTime(0.0005, t);
+            gain.gain.linearRampToValueAtTime(partialAmp, t + 0.003);
+            gain.gain.exponentialRampToValueAtTime(0.0004, t + partialDur);
+
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start(t);
+            osc.stop(t + partialDur + 0.04);
+          });
+
+          // 돌계단에 부딪히는 짧은 충격음('딱')
+          const tapSrc = ctx.createBufferSource();
+          tapSrc.buffer = noiseBuffer;
+          const tapFilter = ctx.createBiquadFilter();
+          tapFilter.type = 'highpass';
+          tapFilter.frequency.setValueAtTime(3600, t);
+
+          const tapGain = ctx.createGain();
+          tapGain.gain.setValueAtTime(b.amp * 0.7, t);
+          tapGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.018);
+
+          tapSrc.connect(tapFilter);
+          tapFilter.connect(tapGain);
+          tapGain.connect(masterGain);
+          tapSrc.start(t, Math.random() * 0.5, 0.025);
         });
       }
 
@@ -1246,13 +1420,14 @@
       return {
         playBrush,
         playSealBreak,
+        playPaperUnfold,
         playPaperDrop,
         playFireflyTap,
         playMagicSparkle,
         playClockTick,
         playMidnightBell,
         playSlingStretch,
-        playGlassSlipper,
+        playGlassSlipperDrop,
         playResonanceTick,
         playPageTurn
       };
@@ -1452,7 +1627,7 @@
       setTimeout(() => {
         scene1Story.innerHTML =
           '하지만 신데렐라는 언제나 따뜻한 마음과 희망을 잃지 않았어요.<br>' +
-          '창가로 스며든 아침 햇살과 작은 생쥐 친구들이 언제나 신데렐라의 곁을 지켜주었답니다.';
+          '창가로 스며든 아침 햇살과 작은 생쥐 친구들이 언제나 신데렐라의 곁을 지켜 주었답니다.';
         toScene2Btn.classList.add('visible');
       }, 650);
     }
@@ -1500,6 +1675,7 @@
       hint2.style.opacity = '0';
 
       playFramesOnCanvasOnce('./2-after.gif', envelopeCanvas, envelopeFallback, SCENE2_SPEED, () => {
+        SoundFX.playPaperUnfold();
         AudioManager.playNarration('2-2');
         container.classList.add('show-letter');
         story2.innerHTML =
@@ -1637,7 +1813,8 @@
         document.getElementById('s3Middle2Canvas'),
         document.getElementById('s3Middle2Fallback'),
         SCENE3_SPEED,
-        () => { scene3NextBtn.classList.add('visible'); }
+        () => { scene3NextBtn.classList.add('visible'); },
+        1
       );
     }
 
@@ -1660,11 +1837,12 @@
       );
     }
 
-    function handleScene3Next() {
-      SoundFX.playPageTurn();
+function handleScene3Next() {
       if (scene3CurrentStep === 1) {
+        SoundFX.playPageTurn();
         goToScene3Step2();
       } else if (scene3CurrentStep === 3) {
+        SoundFX.playPageTurn();
         goToScene3Step4();
       } else if (scene3CurrentStep === 4) {
         goToScene(4);
@@ -1712,7 +1890,7 @@
         document.getElementById('s4FirstFallback'),
         SCENE4_SPEED,
         () => {
-          hint4.textContent = '밤 정원에 떠다니는 별빛 3개를 눌러 소원을 모아보세요';
+          hint4.textContent = '밤 정원에 떠다니는 별빛 3개를 눌러 소원을 모아 보세요';
           hint4.classList.remove('hidden');
           fireflyLayer.classList.add('ready');
         }
@@ -1741,8 +1919,8 @@
 
       AudioManager.playNarration('4-2');
       scene4Story.innerHTML =
-        '바로 그때, 따뜻한 빛과 함께 요정님이 정말로 신데렐라 앞에 나타났어요!<br>' +
-        '신데렐라는 눈 앞에 펼쳐진 일을 믿을 수 없었어요.';
+        '바로 그때, 정원의 반딧불이들이 요정님으로 변해 신데렐라 앞에 나타났어요!<br>' +
+        '신데렐라는 눈앞에 펼쳐진 일을 믿을 수 없었어요.';
 
       playFramesOnCanvasOnce(
         './4-second.gif',
@@ -1750,7 +1928,7 @@
         document.getElementById('s4SecondFallback'),
         SCENE4_SPEED,
         () => {
-          hint4.textContent = '반짝이는 별빛 궤적을 따라 마법을 그려보세요';
+          hint4.textContent = '반짝이는 별빛 궤적을 따라 마법을 그려 보세요';
           hint4.classList.remove('hidden');
           startMagicTrace();
         }
@@ -1984,8 +2162,7 @@
       );
     }
 
-    function handleScene4Next() {
-      SoundFX.playPageTurn();
+function handleScene4Next() {
       goToScene(5);
     }
 
@@ -2079,7 +2256,7 @@
         '열두 시 자정을 향해 다가가고 있었어요!';
 
       setTimeout(() => {
-        hint5.textContent = '시계 테두리를 따라 시계 방향으로 돌려 열두 시에 맞춰보세요';
+        hint5.textContent = '시계 테두리를 따라 시계 방향으로 돌려 열두 시에 맞춰 보세요';
         hint5.classList.remove('hidden');
         startClockDragInteraction();
       }, 350);
@@ -2302,7 +2479,7 @@
         document.getElementById('s5Step4Fallback'),
         SCENE5_SPEED,
         () => {
-          hint5.textContent = '유리구두를 길게 끌어당겼다가 놓아 벗겨보세요';
+          hint5.textContent = '유리구두를 길게 끌어당겼다가 놓아 벗겨 보세요';
           hint5.classList.remove('hidden');
           startShoeSlingInteraction();
         }
@@ -2472,7 +2649,6 @@
       if (dist >= SLING_THRESHOLD) {
         isSlingLaunched = true;
         hint5.classList.add('hidden');
-        SoundFX.playGlassSlipper();
 
         const dx = SHOE_ANCHOR_X - slingPt.x;
         const dy = SHOE_ANCHOR_Y - slingPt.y;
@@ -2511,9 +2687,14 @@
     }, { passive: true });
     window.addEventListener('touchend', releaseSlingPull);
 
-    function triggerShoeDrop() {
+function triggerShoeDrop() {
       scene5CurrentStep = 5;
       setScene5StepVisual(5);
+
+      // 0.7초(700ms) 뒤에 유리구두 떨어지는 소리 재생
+      setTimeout(() => {
+        SoundFX.playGlassSlipperDrop();
+      }, 1000);
 
       AudioManager.playNarration('5-5');
       scene5Story.innerHTML =
@@ -2529,11 +2710,12 @@
       );
     }
 
-    function handleScene5Next() {
-      SoundFX.playPageTurn();
+function handleScene5Next() {
       if (scene5CurrentStep === 1) {
+        SoundFX.playPageTurn();
         goToScene5Step2();
       } else if (scene5CurrentStep === 2) {
+        SoundFX.playPageTurn();
         goToScene5Step3();
       } else if (scene5CurrentStep === 5) {
         goToScene(6);
@@ -2584,7 +2766,7 @@
       AudioManager.playNarration('6-2');
       scene6Story.innerHTML =
         '마침내 신데렐라의 집에 도착한 왕자님은<br>' +
-        '신데렐라 앞에 정중히 무릎을 꿇고 반짝이는 유리구두를 건네었어요.';
+        '신데렐라 앞에 정중히 무릎을 꿇고 반짝이는 유리구두를 건넸어요.';
 
       playFramesOnCanvasOnce(
         './6-2.gif',
@@ -2629,10 +2811,10 @@
       AudioManager.playNarration('6-3');
       scene6Story.innerHTML =
         '신데렐라가 조심스럽게 발을 내밀었어요.<br>' +
-        '사실 왕자님은 이미, 구두의 주인이 그녀라는 사실을 직감했어요.';
+        '사실 왕자님은 이미, 구두의 주인이 그녀라는 사실을 직감하고 있었어요.';
 
       setTimeout(() => {
-        hint6.textContent = '유리구두를 꾹 눌러 마법의 빛을 모아보세요';
+        hint6.textContent = '유리구두를 꾹 눌러 마법의 빛을 모아 보세요';
         hint6.classList.remove('hidden');
         startFitMagicInteraction();
       }, 350);
@@ -2808,8 +2990,8 @@
       triggerFlash(scene6FlashOverlay);
 
       scene6Story.innerHTML =
-        '유리구두는 스스로 마법처럼 신데렐라의 발에 쏙 들어갔어요!<br>' +
-        '마치 유리구두가 지금껏 신데렐라를 애타게 찾고있던것처럼 말이죠!';
+        '유리구두는 자기 스스로 신데렐라의 발에 쏙 들어갔어요!<br>' +
+        '마치 유리구두가 지금껏 신데렐라를 애타게 찾고 있던 것처럼 말이죠!';
 
       playFramesOnCanvasOnce(
         './6-3f_2.gif',

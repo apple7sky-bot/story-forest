@@ -41,6 +41,129 @@ const stories: Story[] = [
 
 const CINDERELLA_ENTRY_URL = "/cinderella/index.html";
 
+let curtainAudioCtx: AudioContext | null = null;
+
+function unlockCurtainAudio() {
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  if (!curtainAudioCtx) {
+    curtainAudioCtx = new AudioCtx();
+  }
+  if (curtainAudioCtx.state === "suspended") {
+    curtainAudioCtx.resume();
+  }
+}
+
+function playCurtainOpenSound() {
+  unlockCurtainAudio();
+  if (!curtainAudioCtx) return;
+
+  const ctx = curtainAudioCtx;
+  const now = ctx.currentTime;
+  const duration = 1.65;
+
+  const bufferSize = Math.floor(ctx.sampleRate * duration);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+
+  // 1) 무거운 벨벳 커튼이 걷히는 소리
+  const velvetSrc = ctx.createBufferSource();
+  velvetSrc.buffer = buffer;
+
+  const velvetFilter = ctx.createBiquadFilter();
+  velvetFilter.type = "bandpass";
+  velvetFilter.frequency.setValueAtTime(320, now);
+  velvetFilter.frequency.exponentialRampToValueAtTime(880, now + 0.45);
+  velvetFilter.frequency.exponentialRampToValueAtTime(260, now + duration);
+  velvetFilter.Q.setValueAtTime(1.1, now);
+
+  const velvetGain = ctx.createGain();
+  velvetGain.gain.setValueAtTime(0.001, now);
+  velvetGain.gain.exponentialRampToValueAtTime(0.32, now + 0.22);
+  velvetGain.gain.exponentialRampToValueAtTime(0.18, now + 0.95);
+  velvetGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  velvetSrc.connect(velvetFilter);
+  velvetFilter.connect(velvetGain);
+  velvetGain.connect(ctx.destination);
+  velvetSrc.start(now);
+  velvetSrc.stop(now + duration);
+
+  // 2) 커튼 레일이 부드럽게 미끄러지는 고음결
+  const railSrc = ctx.createBufferSource();
+  railSrc.buffer = buffer;
+
+  const railFilter = ctx.createBiquadFilter();
+  railFilter.type = "bandpass";
+  railFilter.frequency.setValueAtTime(1900, now);
+  railFilter.frequency.exponentialRampToValueAtTime(1100, now + 1.1);
+  railFilter.Q.setValueAtTime(4.5, now);
+
+  const railGain = ctx.createGain();
+  railGain.gain.setValueAtTime(0.001, now);
+  railGain.gain.exponentialRampToValueAtTime(0.06, now + 0.15);
+  railGain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+
+  railSrc.connect(railFilter);
+  railFilter.connect(railGain);
+  railGain.connect(ctx.destination);
+  railSrc.start(now);
+  railSrc.stop(now + 1.2);
+}
+
+function playStageLightOffSound() {
+  unlockCurtainAudio();
+  if (!curtainAudioCtx) return;
+
+  const ctx = curtainAudioCtx;
+  const now = ctx.currentTime;
+
+  // 1) 극장 대형 조명 스위치 내려가는 '툭/찰칵' 소리
+  const clickSize = Math.floor(ctx.sampleRate * 0.045);
+  const clickBuffer = ctx.createBuffer(1, clickSize, ctx.sampleRate);
+  const clickData = clickBuffer.getChannelData(0);
+  for (let i = 0; i < clickSize; i++) {
+    clickData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.008));
+  }
+
+  const clickSrc = ctx.createBufferSource();
+  clickSrc.buffer = clickBuffer;
+
+  const clickFilter = ctx.createBiquadFilter();
+  clickFilter.type = "bandpass";
+  clickFilter.frequency.setValueAtTime(1400, now);
+  clickFilter.Q.setValueAtTime(1.8, now);
+
+  const clickGain = ctx.createGain();
+  clickGain.gain.setValueAtTime(0.45, now);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+  clickSrc.connect(clickFilter);
+  clickFilter.connect(clickGain);
+  clickGain.connect(ctx.destination);
+  clickSrc.start(now);
+
+  // 2) 조명이 꺼지며 남는 묵직한 저음 울림 (차단기 떨어지는 느낌)
+  const thudOsc = ctx.createOscillator();
+  const thudGain = ctx.createGain();
+  thudOsc.type = "sine";
+  thudOsc.frequency.setValueAtTime(135, now);
+  thudOsc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+
+  thudGain.gain.setValueAtTime(0.28, now);
+  thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+  thudOsc.connect(thudGain);
+  thudGain.connect(ctx.destination);
+  thudOsc.start(now);
+  thudOsc.stop(now + 0.2);
+}
+
 function openCinderellaStorybook() {
   window.location.href = CINDERELLA_ENTRY_URL;
 }
@@ -54,20 +177,21 @@ function TheaterCurtainTransition({
 }) {
   const [openCurtain, setOpenCurtain] = useState(false);
   const [showStartButton, setShowStartButton] = useState(false);
+  const [isEntering, setIsEntering] = useState(false);
 
   useEffect(() => {
     if (!active) {
       setOpenCurtain(false);
       setShowStartButton(false);
+      setIsEntering(false);
       return;
     }
 
-    // 1) 닫힌 커튼 + CINDERELLA 타이틀 상태로 1.25초 머문 뒤 커튼 열기 시작
     const startOpenTimer = window.setTimeout(() => {
       setOpenCurtain(true);
+      playCurtainOpenSound();
     }, 1250);
 
-    // 2) 커튼 열리는 모션(1.6초)이 끝난 뒤 '이야기 시작' 버튼 표시
     const buttonTimer = window.setTimeout(() => {
       setShowStartButton(true);
     }, 2900);
@@ -78,15 +202,33 @@ function TheaterCurtainTransition({
     };
   }, [active]);
 
+  const handleEnterStory = () => {
+    if (isEntering) return;
+    setIsEntering(true);
+
+    // 글자가 사라지기 시작한 직후 조명이 툭 꺼지는 타이밍에 맞춰 효과음 재생
+    window.setTimeout(() => {
+      playStageLightOffSound();
+    }, 240);
+
+    window.setTimeout(() => {
+      openCinderellaStorybook();
+    }, 950);
+  };
+
   if (!active) return null;
 
   return (
     <div
-      className={`cinema-curtain-stage ${openCurtain ? "is-open" : ""}`}
+      className={`cinema-curtain-stage ${openCurtain ? "is-open" : ""} ${isEntering ? "is-entering" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label="신데렐라 무대 입장"
     >
+      {/* 양쪽 상단 무대 스포트라이트 */}
+      <div className="cinema-spotlight cinema-spotlight-left" aria-hidden="true" />
+      <div className="cinema-spotlight cinema-spotlight-right" aria-hidden="true" />
+
       <div className="cinema-stage-backdrop">
         <p className="cinema-stage-subtitle">A LITTLE FOREST OF STORIES</p>
         <h2 className="cinema-stage-heading">신데렐라</h2>
@@ -97,7 +239,7 @@ function TheaterCurtainTransition({
           <button
             type="button"
             className="cinema-start-btn"
-            onClick={openCinderellaStorybook}
+            onClick={handleEnterStory}
           >
             이야기 시작
           </button>
@@ -105,15 +247,20 @@ function TheaterCurtainTransition({
             type="button"
             className="cinema-back-btn"
             onClick={onClose}
+            disabled={isEntering}
           >
             돌아가기
           </button>
         </div>
+        <p className={`cinema-mobile-notice ${showStartButton ? "is-visible" : ""}`}>
+          ※ 모바일 환경에서는 일부 인터랙션이 원활하지 않을 수 있습니다.
+        </p>
       </div>
 
       <div className="cinema-curtain cinema-curtain-left" />
       <div className="cinema-curtain cinema-curtain-right" />
       <div className="cinema-curtain-label">CINDERELLA</div>
+      <div className="cinema-enter-veil" aria-hidden="true" />
     </div>
   );
 }
@@ -480,9 +627,14 @@ export default function App() {
     }
   }, []);
 
+  const handleStartCinderella = () => {
+    unlockCurtainAudio();
+    setIsOpeningCurtain(true);
+  };
+
   return (
     <>
-      <HomePage onStartCinderella={() => setIsOpeningCurtain(true)} />
+      <HomePage onStartCinderella={handleStartCinderella} />
       <TheaterCurtainTransition
         active={isOpeningCurtain}
         onClose={() => setIsOpeningCurtain(false)}
